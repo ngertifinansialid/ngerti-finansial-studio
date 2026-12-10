@@ -26,6 +26,11 @@ function getCliArg(prefix) {
   return hit ? hit.slice(prefix.length + 1) : undefined;
 }
 
+function extractDriveFileId(url) {
+  const m = String(url || "").match(/[?&]id=([^&]+)/i);
+  return m ? decodeURIComponent(m[1]) : undefined;
+}
+
 async function runIsolatedPublisher(name, fn) {
   try {
     const res = await fn();
@@ -65,11 +70,14 @@ async function processScheduledRelease(cfg, topicRow) {
   let fbRes = { ok: true, skipped: true, status: topicRow.fb_status || "Skipped", error: null };
   let ttRes = { ok: true, skipped: true, status: topicRow.tt_status || "Skipped", error: null };
 
+  const coverFileId = extractDriveFileId(topicRow.cover_url);
+
   if (needsYt) {
     ytRes = await runIsolatedPublisher("YT", () =>
       publishToYouTubeShorts({
         cfg,
         driveFileId: topicRow.drive_file_id,
+        coverFileId,
         title: topicRow.title_yt,
         description: topicRow.caption_ig || topicRow.title_yt,
       })
@@ -92,6 +100,8 @@ async function processScheduledRelease(cfg, topicRow) {
       publishToFacebookPage({
         cfg,
         videoUrl: topicRow.video_url,
+        coverFileId,
+        coverUrl: topicRow.cover_url || undefined,
         title: topicRow.title_yt,
         caption: topicRow.caption_fb,
       })
@@ -294,11 +304,13 @@ export async function runPipeline(options = {}) {
     }
     await updateRowFields(cfg, topicRow.rowNumber, topicRow.headers, { ig_status: igRes.status });
 
-    // Facebook Reels (supports native SCHEDULED and DRAFT video_state!)
+    // Facebook Reels (supports native SCHEDULED, DRAFT video_state & custom thumbnail!)
     const fbRes = await runIsolatedPublisher("FB", () =>
       publishToFacebookPage({
         cfg,
         videoUrl: driveResult.directDownloadUrl,
+        coverFileId: coverDriveResult.fileId,
+        coverUrl: coverDriveResult.directDownloadUrl,
         title: blueprint.title_yt,
         caption: blueprint.caption_fb,
         scheduledAt: !draftMode && isFutureSchedule ? scheduledAt : undefined,

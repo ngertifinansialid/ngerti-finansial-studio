@@ -1,12 +1,42 @@
+import { downloadDriveVideoBuffer } from "../services/driveStorage.mjs";
 import { fetchJsonWithRetry, log } from "../utils/retry.mjs";
+
+function extractDriveId(url) {
+  const m = String(url || "").match(/[?&]id=([^&]+)/i);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
+async function attachFacebookThumbnail({ cfg, base, videoId, coverFileId, coverUrl }) {
+  const resolvedCoverId = coverFileId || extractDriveId(coverUrl);
+  if (!resolvedCoverId) return false;
+  const fb = cfg.meta.facebook;
+  try {
+    const { buffer, mimeType } = await downloadDriveVideoBuffer(cfg, resolvedCoverId);
+    const form = new FormData();
+    form.append("access_token", fb.pageAccessToken);
+    form.append("is_preferred", "true");
+    form.append("source", new Blob([buffer], { type: mimeType || "image/png" }), "cover.png");
+
+    const res = await fetchJsonWithRetry(
+      `${base}/${videoId}/thumbnails`,
+      { method: "POST", body: form },
+      { label: `FB upload thumbnail (${videoId})`, maxAttempts: 2 }
+    );
+    log("FB", `Custom cover thumbnail berhasil dipasang ke video ${videoId}: ${JSON.stringify(res)}`);
+    return Boolean(res?.success || res?.id);
+  } catch (err) {
+    log("FB", `Info: gagal pasang custom thumbnail FB (${videoId}): ${err?.message || err}`);
+    return false;
+  }
+}
 
 /**
  * Modular Publisher: Facebook Page Video / Reels via Facebook Graph API
  * Supports:
- * - FB_POST_MODE="reels": Facebook Page Reels API (start -> URL pull -> finish PUBLISHED)
- * - FB_POST_MODE="video": Classic Page /videos endpoint pulling directly from videoUrl
+ * - FB_POST_MODE="reels": Facebook Page Reels API (start -> URL pull -> finish -> /{video_id}/thumbnails)
+ * - FB_POST_MODE="video": Classic Page /videos endpoint pulling directly from videoUrl + thumbnail
  */
-export async function publishToFacebookPage({ cfg, videoUrl, title, caption, scheduledAt, draft = false }) {
+export async function publishToFacebookPage({ cfg, videoUrl, coverFileId, coverUrl, title, caption, scheduledAt, draft = false }) {
   const fb = cfg.meta.facebook;
   if (!fb.enabled) {
     return { ok: true, skipped: true, status: "Skipped" };
@@ -65,6 +95,7 @@ export async function publishToFacebookPage({ cfg, videoUrl, title, caption, sch
 
     const videoId = res?.id;
     if (!videoId) throw new Error(`Facebook /videos gagal: ${JSON.stringify(res)}`);
+    await attachFacebookThumbnail({ cfg, base, videoId, coverFileId, coverUrl });
     log("FB", `Facebook Page Video berhasil dipublikasikan: id=${videoId}`);
     return {
       ok: true,
@@ -143,6 +174,7 @@ export async function publishToFacebookPage({ cfg, videoUrl, title, caption, sch
     throw new Error(`Facebook Reels finish gagal: ${JSON.stringify(finishRes)}`);
   }
 
+  await attachFacebookThumbnail({ cfg, base, videoId, coverFileId, coverUrl });
   const finalId = finishRes.post_id || videoId;
   log("FB", `Facebook Reels berhasil (${targetState}): id=${finalId}`);
   return {

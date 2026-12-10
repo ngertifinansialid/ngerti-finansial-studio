@@ -1,0 +1,80 @@
+name: Cloud Release Scheduled Posts (11 & 17 WIB)
+
+on:
+  schedule:
+    # Daily release check in WIB (UTC+7): 06:00, 11:00, and 17:00 WIB
+    - cron: "0 23,4,10 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run in DRY_RUN mode"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+concurrency:
+  group: ngerti-finansial-release
+  cancel-in-progress: false
+
+jobs:
+  release-due-posts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (no Chromium needed for release)
+        run: npm ci
+
+      - name: Release Due Scheduled Posts (IG Reels + Pending Platforms)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          GOOGLE_SHEET_TAB: ${{ vars.GOOGLE_SHEET_TAB || 'Queue' }}
+          GOOGLE_AUTH_MODE: ${{ vars.GOOGLE_AUTH_MODE || 'oauth' }}
+          GOOGLE_SERVICE_ACCOUNT_EMAIL: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_EMAIL }}
+          GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON_B64: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON_B64 }}
+
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY_STATUS: ${{ vars.YT_PRIVACY_STATUS || 'public' }}
+          YT_CATEGORY_ID: ${{ vars.YT_CATEGORY_ID || '27' }}
+
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION || 'v21.0' }}
+          IG_API_MODE: ${{ vars.IG_API_MODE || 'auto' }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_SHARE_TO_FEED: ${{ vars.IG_SHARE_TO_FEED || 'true' }}
+
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          FB_POST_MODE: ${{ vars.FB_POST_MODE || 'reels' }}
+
+          TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
+          TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
+          TT_REFRESH_TOKEN: ${{ secrets.TT_REFRESH_TOKEN }}
+          TT_POST_MODE: ${{ vars.TT_POST_MODE || 'direct' }}
+          TT_PRIVACY_LEVEL: ${{ vars.TT_PRIVACY_LEVEL || 'SELF_ONLY' }}
+
+          ENABLE_YT_POST: ${{ vars.ENABLE_YT_POST || 'true' }}
+          ENABLE_IG_POST: ${{ vars.ENABLE_IG_POST || 'true' }}
+          ENABLE_FB_POST: ${{ vars.ENABLE_FB_POST || 'true' }}
+          ENABLE_TT_POST: ${{ vars.ENABLE_TT_POST || 'false' }}
+          KEEP_DRIVE_PUBLIC_AFTER_POST: ${{ vars.KEEP_DRIVE_PUBLIC_AFTER_POST || 'true' }}
+          TIMEZONE: "Asia/Jakarta"
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: npm run pipeline:release

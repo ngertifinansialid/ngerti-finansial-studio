@@ -1,0 +1,23 @@
+# Environment secrets (NEVER commit!)
+.env
+.env.local
+.env.*.local
+*.service-account.json
+credentials.json
+
+# Dependencies & caches
+node_modules/
+.remotion/
+
+# Temporary cloud pipeline files & previews
+tmp/
+previews/
+public/auto/
+
+# Rendered outputs (stored in Google Drive in cloud mode)
+out/*.mp4
+out/covers/*.png
+
+# OS & Editor
+.DS_Store
+Thumbs.db

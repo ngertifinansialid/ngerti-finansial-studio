@@ -1,0 +1,106 @@
+name: Cloud Produce Every 6 Hours (Auto-Slot 11 & 17 WIB)
+
+on:
+  schedule:
+    # Every 6 hours in WIB (UTC+7): 00:00, 06:00, 12:00, 18:00 WIB
+    - cron: "0 17,23,5,11 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run in DRY_RUN mode (simulate without posting)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      draft:
+        description: "Save YT & FB as Draft (skip live IG publish)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+# Prevent overlapping renders
+concurrency:
+  group: ngerti-finansial-produce
+  cancel-in-progress: false
+
+jobs:
+  produce-and-schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Remotion Chromium headless shell
+        run: npx remotion browser ensure
+
+      - name: Produce Video & Schedule Next Open Slot (11:00 / 17:00 WIB)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image' }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'id-id-podcaster-1' }}
+
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          GOOGLE_SHEET_TAB: ${{ vars.GOOGLE_SHEET_TAB || 'Queue' }}
+          GOOGLE_AUTH_MODE: ${{ vars.GOOGLE_AUTH_MODE || 'oauth' }}
+          GOOGLE_SERVICE_ACCOUNT_EMAIL: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_EMAIL }}
+          GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON_B64: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON_B64 }}
+
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY_STATUS: ${{ vars.YT_PRIVACY_STATUS || 'public' }}
+          YT_CATEGORY_ID: ${{ vars.YT_CATEGORY_ID || '27' }}
+
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION || 'v21.0' }}
+          IG_API_MODE: ${{ vars.IG_API_MODE || 'auto' }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_SHARE_TO_FEED: ${{ vars.IG_SHARE_TO_FEED || 'true' }}
+
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          FB_POST_MODE: ${{ vars.FB_POST_MODE || 'reels' }}
+
+          TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
+          TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
+          TT_REFRESH_TOKEN: ${{ secrets.TT_REFRESH_TOKEN }}
+          TT_POST_MODE: ${{ vars.TT_POST_MODE || 'direct' }}
+          TT_PRIVACY_LEVEL: ${{ vars.TT_PRIVACY_LEVEL || 'SELF_ONLY' }}
+
+          ENABLE_YT_POST: ${{ vars.ENABLE_YT_POST || 'true' }}
+          ENABLE_IG_POST: ${{ vars.ENABLE_IG_POST || 'true' }}
+          ENABLE_FB_POST: ${{ vars.ENABLE_FB_POST || 'true' }}
+          ENABLE_TT_POST: ${{ vars.ENABLE_TT_POST || 'false' }}
+          KEEP_DRIVE_PUBLIC_AFTER_POST: ${{ vars.KEEP_DRIVE_PUBLIC_AFTER_POST || 'true' }}
+          AUTO_SCHEDULE_SLOTS: ${{ vars.AUTO_SCHEDULE_SLOTS || '11,17' }}
+          MAX_SCHEDULE_BUFFER_DAYS: ${{ vars.MAX_SCHEDULE_BUFFER_DAYS || '25' }}
+          CLEANUP_LOCAL_TEMP: "true"
+          REMOTION_CONCURRENCY: "2"
+          TIMEZONE: "Asia/Jakarta"
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          if [ "${{ github.event.inputs.draft }}" = "true" ]; then
+            npm run pipeline:produce -- --draft
+          else
+            npm run pipeline:produce
+          fi

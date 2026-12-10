@@ -1,0 +1,31 @@
+{
+  "name": "ngerti-finansial-studio",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "previews": "node scripts/render-previews.mjs",
+    "render": "remotion render src/index.ts",
+    "pipeline:run": "node automation/runPipeline.mjs",
+    "pipeline:produce": "node automation/runPipeline.mjs --produce-only --auto-slot",
+    "pipeline:release": "node automation/runPipeline.mjs --release-only",
+    "pipeline:dry-run": "node automation/runPipeline.mjs --dry-run",
+    "sheet:init": "node scripts/init-google-sheet.mjs",
+    "auth:google": "node scripts/auth-google-oauth.mjs",
+    "auth:tiktok": "node scripts/auth-tiktok-oauth.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/google-fonts": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "dotenv": "^17.3.1",
+    "googleapis": "^191.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "typescript": "5.9.3"
+  }
+}

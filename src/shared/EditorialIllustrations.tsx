@@ -1,4 +1,5 @@
 import React from "react";
+import { useCurrentFrame } from "remotion";
 import { COLORS, FONT_MONO, FONT_SANS } from "./theme";
 
 export type IllustrationType =
@@ -22,7 +23,15 @@ export type IllustrationType =
   | "washing_machine"
   | "scissors"
   | "tools"
-  | "rice_bowl";
+  | "rice_bowl"
+  | "marketplace"
+  | "discount_tag"
+  | "delivery_truck"
+  | "freelancer"
+  | "branch_expand"
+  | "megaphone"
+  | "camera_studio"
+  | "credit_card";
 
 export type ReactionIconType =
   | "arrow_up"
@@ -44,6 +53,7 @@ export const TopicIllustration: React.FC<{
   scale?: number;
   xray?: boolean;
   accentColor?: string;
+  animated?: boolean;
 }> = ({
   type = "money_rupiah",
   x = 0,
@@ -51,14 +61,26 @@ export const TopicIllustration: React.FC<{
   scale = 1,
   xray = false,
   accentColor = COLORS.yellow,
+  animated = true,
 }) => {
+  const frame = useCurrentFrame();
+  const f = animated ? frame : 0;
   const stroke = xray ? COLORS.xrayCyan : COLORS.ink;
   const cardFill = xray ? "rgba(56,189,248,0.14)" : COLORS.white;
   const softFill = xray ? "rgba(14,51,88,0.65)" : "#F1F5F9";
   const t = String(type || "money_rupiah").toLowerCase();
 
+  // Living motion primitives (all evaluate cleanly to neutral resting state at f=0)
+  const bobY = Math.sin(f * 0.11) * 4.5;
+  const swayDeg = Math.sin(f * 0.09) * 3.2;
+  const pulse = 1 + Math.sin(f * 0.14) * 0.045;
+  const waveShift = Math.sin(f * 0.22) * 5;
+  const steamRise = (f * 0.65) % 12;
+  const steamAlpha = f === 0 ? 1 : 0.45 + 0.55 * Math.cos((steamRise / 12) * Math.PI);
+  const wheelAngle = (f * 14) % 360;
+
   return (
-    <g transform={`translate(${x}, ${y}) scale(${scale})`}>
+    <g transform={`translate(${x}, ${y + bobY * 0.55}) scale(${scale})`}>
       {t === "house" && (
         <g>
           {/* Lawn / base */}
@@ -75,10 +97,12 @@ export const TopicIllustration: React.FC<{
           <rect x={-56} y={6} width={26} height={24} rx={4} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2.8} />
           <rect x={30} y={6} width={26} height={24} rx={4} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2.8} />
           {/* Floating Rp badge */}
-          <circle cx={68} cy={-46} r={22} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
-          <text x={68} y={-39} textAnchor="middle" fontFamily={FONT_MONO} fontSize={18} fontWeight={800} fill={COLORS.dark}>
-            Rp
-          </text>
+          <g transform={`translate(68, ${-46 + Math.sin(f * 0.16) * 5}) scale(${pulse})`}>
+            <circle cx={0} cy={0} r={22} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
+            <text x={0} y={7} textAnchor="middle" fontFamily={FONT_MONO} fontSize={18} fontWeight={800} fill={COLORS.dark}>
+              Rp
+            </text>
+          </g>
         </g>
       )}
 
@@ -137,15 +161,15 @@ export const TopicIllustration: React.FC<{
       {t === "money_rupiah" && (
         <g>
           {/* Back banknote */}
-          <g transform="translate(-8, -14) rotate(-8)">
+          <g transform={`translate(-8, -14) rotate(${-8 - swayDeg})`}>
             <rect x={-78} y={-40} width={156} height={80} rx={10} fill="#93C5FD" stroke={stroke} strokeWidth={3.5} />
           </g>
           {/* Middle banknote */}
-          <g transform="translate(8, -6) rotate(5)">
+          <g transform={`translate(8, -6) rotate(${5 + swayDeg})`}>
             <rect x={-78} y={-40} width={156} height={80} rx={10} fill="#FCA5A5" stroke={stroke} strokeWidth={3.5} />
           </g>
           {/* Front crisp 100rb-style Rupiah banknote */}
-          <g transform="translate(0, 6)">
+          <g transform={`translate(0, 6) rotate(${swayDeg * 0.4})`}>
             <rect x={-82} y={-42} width={164} height={84} rx={10} fill="#FEE2E2" stroke={stroke} strokeWidth={3.8} />
             <rect x={-72} y={-32} width={144} height={64} rx={6} fill="none" stroke={COLORS.red} strokeWidth={2} strokeDasharray="6 4" />
             <circle cx={0} cy={0} r={24} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
@@ -154,7 +178,7 @@ export const TopicIllustration: React.FC<{
             </text>
           </g>
           {/* Gold coins beside banknotes */}
-          <g transform="translate(68, 36)">
+          <g transform={`translate(68, ${36 + Math.sin(f * 0.18) * 3})`}>
             <ellipse cx={0} cy={14} rx={22} ry={8} fill="#D97706" stroke={stroke} strokeWidth={2.5} />
             <ellipse cx={0} cy={6} rx={22} ry={8} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.5} />
             <ellipse cx={0} cy={-2} rx={22} ry={8} fill="#FDE047" stroke={stroke} strokeWidth={2.5} />
@@ -185,11 +209,15 @@ export const TopicIllustration: React.FC<{
       {t === "person_happy" && (
         <g>
           <path d="M -52 62 C -52 16, -28 -2, 0 -2 C 28 -2, 52 16, 52 62 Z" fill={COLORS.green} stroke={stroke} strokeWidth={3.8} />
-          {/* Raised cheering arms */}
-          <path d="M -42 26 L -74 -12" stroke={stroke} strokeWidth={12} strokeLinecap="round" />
-          <path d="M 42 26 L 74 -12" stroke={stroke} strokeWidth={12} strokeLinecap="round" />
-          <circle cx={-76} cy={-16} r={10} fill={COLORS.skin} stroke={stroke} strokeWidth={3} />
-          <circle cx={76} cy={-16} r={10} fill={COLORS.skin} stroke={stroke} strokeWidth={3} />
+          {/* Animated cheering arms */}
+          <g transform={`rotate(${Math.sin(f * 0.2) * 10}, -42, 26)`}>
+            <path d="M -42 26 L -74 -12" stroke={stroke} strokeWidth={12} strokeLinecap="round" />
+            <circle cx={-76} cy={-16} r={10} fill={COLORS.skin} stroke={stroke} strokeWidth={3} />
+          </g>
+          <g transform={`rotate(${-Math.sin(f * 0.2) * 10}, 42, 26)`}>
+            <path d="M 42 26 L 74 -12" stroke={stroke} strokeWidth={12} strokeLinecap="round" />
+            <circle cx={76} cy={-16} r={10} fill={COLORS.skin} stroke={stroke} strokeWidth={3} />
+          </g>
           <circle cx={0} cy={-32} r={28} fill={COLORS.skin} stroke={stroke} strokeWidth={3.8} />
           <path d="M -28 -36 C -26 -64, 26 -64, 28 -36 C 14 -46, -14 -46, -28 -36 Z" fill={COLORS.dark} />
           {/* Happy smile & eyes */}
@@ -259,7 +287,10 @@ export const TopicIllustration: React.FC<{
 
       {t === "coffee" && (
         <g>
-          <path d="M -8 -58 Q -16 -70, -4 -80 M 14 -58 Q 6 -70, 18 -80" fill="none" stroke={stroke} strokeWidth={3.5} strokeLinecap="round" />
+          {/* Animated rising steam */}
+          <g transform={`translate(0, ${-steamRise * 0.7})`} opacity={steamAlpha}>
+            <path d="M -8 -58 Q -16 -70, -4 -80 M 14 -58 Q 6 -70, 18 -80" fill="none" stroke={stroke} strokeWidth={3.5} strokeLinecap="round" />
+          </g>
           <rect x={-48} y={-44} width={96} height={18} rx={6} fill={cardFill} stroke={stroke} strokeWidth={3.8} />
           <path d="M -40 -26 L 40 -26 L 30 58 L -30 58 Z" fill={COLORS.wood} stroke={stroke} strokeWidth={3.8} />
           <rect x={-35} y={-2} width={70} height={34} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
@@ -348,7 +379,13 @@ export const TopicIllustration: React.FC<{
           <circle cx={-34} cy={-49} r={5} fill={COLORS.yellow} />
           <circle cx={32} cy={-49} r={6} fill={COLORS.green} />
           <circle cx={0} cy={16} r={34} fill={COLORS.skyTint} stroke={stroke} strokeWidth={4} />
-          <path d="M -26 18 Q -10 6, 0 18 T 26 18" fill="none" stroke={COLORS.navy} strokeWidth={3.5} strokeLinecap="round" />
+          <path
+            d={`M -26 ${18 + waveShift * 0.4} Q -10 ${6 - waveShift * 0.5}, 0 ${18 + waveShift * 0.4} T 26 ${18 + waveShift * 0.4}`}
+            fill="none"
+            stroke={COLORS.navy}
+            strokeWidth={3.5}
+            strokeLinecap="round"
+          />
         </g>
       )}
 
@@ -382,13 +419,133 @@ export const TopicIllustration: React.FC<{
 
       {t === "rice_bowl" && (
         <g>
-          <path d="M -8 -56 Q -14 -68, -2 -76 M 16 -56 Q 10 -68, 22 -76" fill="none" stroke={stroke} strokeWidth={3.5} strokeLinecap="round" />
+          <g transform={`translate(0, ${-steamRise * 0.65})`} opacity={steamAlpha}>
+            <path d="M -8 -56 Q -14 -68, -2 -76 M 16 -56 Q 10 -68, 22 -76" fill="none" stroke={stroke} strokeWidth={3.5} strokeLinecap="round" />
+          </g>
           {/* Rice dome + egg/topping */}
           <path d="M -54 -6 C -54 -44, 54 -44, 54 -6 Z" fill={COLORS.white} stroke={stroke} strokeWidth={3.5} />
           <circle cx={14} cy={-22} r={12} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.5} />
           {/* Bowl */}
           <path d="M -66 -6 L 66 -6 C 62 44, 34 58, 0 58 C -34 58, -62 44, -66 -6 Z" fill={COLORS.red} stroke={stroke} strokeWidth={3.8} />
           <rect x={-26} y={56} width={52} height={10} rx={4} fill={COLORS.dark} />
+        </g>
+      )}
+
+      {t === "marketplace" && (
+        <g>
+          {/* Smartphone storefront + shopping bags */}
+          <rect x={-58} y={-64} width={96} height={128} rx={14} fill={COLORS.dark} stroke={stroke} strokeWidth={3.5} />
+          <rect x={-50} y={-50} width={80} height={96} rx={8} fill={COLORS.white} />
+          <path d="M -52 -50 L 32 -50 L 26 -30 L -46 -30 Z" fill={COLORS.red} stroke={stroke} strokeWidth={2.5} />
+          <rect x={-38} y={-18} width={56} height={24} rx={5} fill={COLORS.yellow} stroke={stroke} strokeWidth={2} />
+          <text x={-10} y={-1} textAnchor="middle" fontFamily={FONT_MONO} fontSize={14} fontWeight={800} fill={COLORS.dark}>
+            LIVE
+          </text>
+          <g transform={`translate(46, ${18 + Math.sin(f * 0.16) * 4}) rotate(${swayDeg})`}>
+            <rect x={-26} y={-24} width={52} height={58} rx={8} fill={COLORS.green} stroke={stroke} strokeWidth={3.5} />
+            <path d="M -12 -24 C -12 -38, 12 -38, 12 -24" fill="none" stroke={stroke} strokeWidth={3.5} />
+            <text x={0} y={14} textAnchor="middle" fontFamily={FONT_MONO} fontSize={18} fontWeight={800} fill={COLORS.white}>
+              Rp
+            </text>
+          </g>
+        </g>
+      )}
+
+      {t === "discount_tag" && (
+        <g transform={`rotate(${-6 + swayDeg * 0.8})`}>
+          <path
+            d="M -72 -38 L 16 -38 L 74 0 L 16 44 L -72 44 C -80 44, -84 38, -84 30 L -84 -24 C -84 -32, -80 -38, -72 -38 Z"
+            fill={COLORS.red}
+            stroke={stroke}
+            strokeWidth={4}
+            strokeLinejoin="round"
+          />
+          <circle cx={42} cy={3} r={10} fill={COLORS.white} stroke={stroke} strokeWidth={3} />
+          <text x={-24} y={14} textAnchor="middle" fontFamily={FONT_MONO} fontSize={36} fontWeight={800} fill={COLORS.yellow}>
+            % OFF
+          </text>
+        </g>
+      )}
+
+      {t === "delivery_truck" && (
+        <g transform={`translate(${Math.sin(f * 0.15) * 4}, 0)`}>
+          <rect x={-84} y={-36} width={104} height={64} rx={8} fill={COLORS.yellow} stroke={stroke} strokeWidth={3.8} />
+          <path d="M 20 -14 L 56 -14 L 78 6 L 78 28 L 20 28 Z" fill={COLORS.green} stroke={stroke} strokeWidth={3.8} strokeLinejoin="round" />
+          <rect x={30} y={-6} width={28} height={18} rx={3} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2.5} />
+          <text x={-32} y={4} textAnchor="middle" fontFamily={FONT_MONO} fontSize={18} fontWeight={800} fill={COLORS.dark}>
+            FREE
+          </text>
+          {[-46, 48].map((wx) => (
+            <g key={wx} transform={`translate(${wx}, 34) rotate(${wheelAngle})`}>
+              <circle cx={0} cy={0} r={18} fill={COLORS.dark} stroke={stroke} strokeWidth={3} />
+              <circle cx={0} cy={0} r={7} fill={COLORS.silver} />
+              <line x1={-10} y1={0} x2={10} y2={0} stroke={COLORS.white} strokeWidth={2} />
+            </g>
+          ))}
+        </g>
+      )}
+
+      {t === "freelancer" && (
+        <g>
+          <rect x={-64} y={-46} width={128} height={82} rx={10} fill={COLORS.dark} stroke={stroke} strokeWidth={3.8} />
+          <rect x={-54} y={-36} width={108} height={62} rx={6} fill={COLORS.skyTint} />
+          <path d="M -82 38 L 82 38 L 92 54 L -92 54 Z" fill={softFill} stroke={stroke} strokeWidth={3.5} strokeLinejoin="round" />
+          <rect x={-32} y={-20} width={64} height={24} rx={6} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.5} />
+          <text x={0} y={-3} textAnchor="middle" fontFamily={FONT_MONO} fontSize={14} fontWeight={800} fill={COLORS.dark}>
+            PROJEK
+          </text>
+        </g>
+      )}
+
+      {t === "branch_expand" && (
+        <g>
+          {/* Main Store */}
+          <rect x={-86} y={-10} width={66} height={62} rx={6} fill={cardFill} stroke={stroke} strokeWidth={3.5} />
+          <path d="M -92 -10 L -14 -10 L -20 -34 L -86 -34 Z" fill={COLORS.navy} stroke={stroke} strokeWidth={3} />
+          {/* Arrow scaling to #2 */}
+          <path d="M -12 18 L 12 18 M 4 10 L 14 18 L 4 26" fill="none" stroke={COLORS.green} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
+          {/* Second Branch */}
+          <g transform={`scale(${pulse})`}>
+            <rect x={20} y={-18} width={68} height={70} rx={6} fill={cardFill} stroke={stroke} strokeWidth={3.5} />
+            <path d="M 14 -18 L 94 -18 L 88 -42 L 20 -42 Z" fill={COLORS.green} stroke={stroke} strokeWidth={3} />
+            <circle cx={54} cy={14} r={16} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.5} />
+            <text x={54} y={20} textAnchor="middle" fontFamily={FONT_MONO} fontSize={16} fontWeight={800} fill={COLORS.dark}>
+              #2
+            </text>
+          </g>
+        </g>
+      )}
+
+      {t === "megaphone" && (
+        <g transform={`rotate(${-10 + swayDeg})`}>
+          <path d="M -68 -10 L 24 -46 L 24 38 L -68 6 Z" fill={COLORS.yellow} stroke={stroke} strokeWidth={4} strokeLinejoin="round" />
+          <rect x={-78} y={-14} width={18} height={24} rx={6} fill={COLORS.red} stroke={stroke} strokeWidth={3} />
+          <rect x={-48} y={10} width={16} height={36} rx={6} fill={COLORS.dark} />
+          <g opacity={0.5 + 0.5 * Math.cos(f * 0.25)}>
+            <path d="M 42 -26 Q 60 -4, 42 18" fill="none" stroke={COLORS.red} strokeWidth={4.5} strokeLinecap="round" />
+            <path d="M 58 -38 Q 82 -4, 58 30" fill="none" stroke={COLORS.green} strokeWidth={4.5} strokeLinecap="round" />
+          </g>
+        </g>
+      )}
+
+      {t === "camera_studio" && (
+        <g>
+          <rect x={-70} y={-32} width={108} height={74} rx={14} fill={COLORS.dark} stroke={stroke} strokeWidth={3.8} />
+          <polygon points="38,-14 78,-34 78,24 38,6" fill={COLORS.yellow} stroke={stroke} strokeWidth={3.5} strokeLinejoin="round" />
+          <circle cx={-16} cy={5} r={22} fill={COLORS.skyTint} stroke={COLORS.white} strokeWidth={3.5} />
+          <circle cx={-16} cy={5} r={10} fill={COLORS.navy} />
+          <circle cx={-48} cy={-16} r={6} fill={COLORS.red} opacity={f === 0 ? 1 : 0.4 + 0.6 * Math.abs(Math.sin(f * 0.18))} />
+        </g>
+      )}
+
+      {t === "credit_card" && (
+        <g transform={`rotate(${swayDeg * 0.6})`}>
+          <rect x={-82} y={-48} width={164} height={100} rx={14} fill={COLORS.navy} stroke={stroke} strokeWidth={3.8} />
+          <rect x={-82} y={-24} width={164} height={20} fill={COLORS.dark} />
+          <rect x={-64} y={12} width={34} height={22} rx={5} fill={COLORS.yellow} />
+          <text x={24} y={29} textAnchor="middle" fontFamily={FONT_MONO} fontSize={16} fontWeight={800} fill={COLORS.yellow}>
+            6% / THN
+          </text>
         </g>
       )}
     </g>
@@ -403,12 +560,18 @@ export const ReactionBadge: React.FC<{
   x: number;
   y: number;
   scale?: number;
-}> = ({ type = "none", x, y, scale = 1 }) => {
+  animated?: boolean;
+}> = ({ type = "none", x, y, scale = 1, animated = true }) => {
+  const frame = useCurrentFrame();
+  const f = animated ? frame : 0;
   const t = String(type || "none").toLowerCase();
   if (t === "none" || !t) return null;
 
+  const badgeBob = Math.sin(f * 0.16) * 4;
+  const badgeScale = scale * (1 + Math.sin(f * 0.18) * 0.06);
+
   return (
-    <g transform={`translate(${x}, ${y}) scale(${scale})`}>
+    <g transform={`translate(${x}, ${y + badgeBob}) scale(${badgeScale})`}>
       {t === "arrow_up" && (
         <g>
           <circle cx={0} cy={0} r={34} fill={COLORS.green} stroke={COLORS.ink} strokeWidth={3.8} />

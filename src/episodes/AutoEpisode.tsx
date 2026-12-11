@@ -87,6 +87,9 @@ export type AutoEpisodeProps = {
   outroCtaLine2: string;
   scenes: AutoSceneBlueprint[];
   subtitles: SubtitleCue[];
+  hookCoverTop?: string;
+  hookCoverPill?: string;
+  hookCoverCallout?: string;
 };
 
 export const DEFAULT_AUTO_EPISODE_PROPS: AutoEpisodeProps = {
@@ -250,10 +253,11 @@ const BoundedBoxText: React.FC<{
   );
 };
 
-const RenderAutoScene: React.FC<{ scene: AutoSceneBlueprint; localFrame: number }> = ({
-  scene,
-  localFrame,
-}) => {
+const RenderAutoScene: React.FC<{
+  scene: AutoSceneBlueprint;
+  localFrame: number;
+  coverMeta?: { top?: string; pill?: string; callout?: string };
+}> = ({ scene, localFrame, coverMeta }) => {
   const { fps } = useVideoConfig();
   const pop1 = spring({ frame: localFrame, fps, config: { damping: 14, stiffness: 180 } });
   const pop2 = spring({ frame: Math.max(0, localFrame - 14), fps, config: { damping: 14, stiffness: 170 } });
@@ -336,11 +340,25 @@ const RenderAutoScene: React.FC<{ scene: AutoSceneBlueprint; localFrame: number 
               </g>
             );
           })}
+
+          {/* Animated X-Ray horizontal laser scan beam */}
+          <line
+            x1={-406}
+            y1={-220 + ((Math.sin(localFrame * 0.08) + 1) / 2) * 450}
+            x2={406}
+            y2={-220 + ((Math.sin(localFrame * 0.08) + 1) / 2) * 450}
+            stroke={COLORS.xrayCyan}
+            strokeWidth={3}
+            opacity={0.42}
+          />
         </g>
 
         {/* Bottom Smash Result Box */}
         {(scene.calcResultValue || scene.bottomBanner) && (
-          <g transform={`translate(540, 1345) scale(${interpolate(pop3, [0, 1], [1.24, 1])})`} opacity={pop3}>
+          <g
+            transform={`translate(540, 1345) scale(${interpolate(pop3, [0, 1], [1.24, 1]) * (1 + Math.sin(localFrame * 0.14) * 0.014)})`}
+            opacity={pop3}
+          >
             <rect x={-462} y={-136} width={924} height={272} rx={24} fill={COLORS.red} stroke={COLORS.yellow} strokeWidth={5.5} />
             <BoundedBoxText
               x={-430}
@@ -517,15 +535,15 @@ const RenderAutoScene: React.FC<{ scene: AutoSceneBlueprint; localFrame: number 
                 <g transform={`translate(0, ${-h - 46})`} opacity={bPop}>
                   <TopicIllustration type={illType} x={0} y={-105} scale={0.72} />
                   {b.icon && <ReactionBadge type={b.icon} x={72} y={-142} scale={0.62} />}
-                  <rect x={-pillW / 2} y={-34} width={pillW} height={58} rx={12} fill={COLORS.white} stroke={col === COLORS.yellow ? COLORS.ink : col} strokeWidth={3.5} />
+                  <rect x={-pillW / 2} y={-40} width={pillW} height={68} rx={12} fill={COLORS.white} stroke={col === COLORS.yellow ? COLORS.ink : col} strokeWidth={3.5} />
                   <BoundedBoxText
-                    x={-pillW / 2 + 8}
-                    y={-30}
-                    width={pillW - 16}
-                    height={50}
+                    x={-pillW / 2 + 10}
+                    y={-36}
+                    width={pillW - 20}
+                    height={60}
                     text={b.valueText}
-                    fontSize={28}
-                    minFontSize={18}
+                    fontSize={bars.length === 2 ? 26 : 22}
+                    minFontSize={15}
                     fontFamily={FONT_MONO}
                     color={col === COLORS.yellow ? COLORS.dark : col}
                   />
@@ -1016,155 +1034,301 @@ const RenderAutoScene: React.FC<{ scene: AutoSceneBlueprint; localFrame: number 
     );
   }
 
-  // === DEFAULT SCENE TYPE: HOOK DUEL (WITH ILLUSTRATIONS + BOUNDED TEXT — 0 OVERFLOW!) ===
+  // === DEFAULT SCENE TYPE: HOOK INTRO (ANIMATED COVER-TO-DUEL TRANSITION IN FIRST ~2.5-3s!) ===
+  const sceneLenFrames = Math.max(90, (scene.end || 180) - (scene.start || 0));
+  const coverHoldEnd = Math.min(68, Math.max(46, Math.round(sceneLenFrames * 0.4)));
+  const coverFadeEnd = coverHoldEnd + 10;
+
+  const coverEnter = spring({ frame: localFrame, fps, config: { damping: 13, stiffness: 170 } });
+  const coverExit = interpolate(localFrame, [coverHoldEnd, coverFadeEnd], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const coverScaleOut = interpolate(localFrame, [coverHoldEnd, coverFadeEnd], [1, 0.86], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const coverShiftY = interpolate(localFrame, [coverHoldEnd, coverFadeEnd], [0, -90], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  // Start Duel Card entrance right as Cover exits (clean handoff, zero double-text ghosting!)
+  const duelSpring = spring({
+    frame: Math.max(0, localFrame - (coverFadeEnd - 1)),
+    fps,
+    config: { damping: 13, stiffness: 175 },
+  });
+  const duelBannerSpring = spring({
+    frame: Math.max(0, localFrame - (coverFadeEnd + 12)),
+    fps,
+    config: { damping: 14, stiffness: 175 },
+  });
+
+  const coverTopText = coverMeta?.top || scene.headline;
+  const coverPillText = coverMeta?.pill || scene.highlightBox || "UNTUNG ATAU BONCOS?";
+  const coverCalloutText = coverMeta?.callout || scene.bottomBanner || "";
+
   return (
     <svg viewBox="0 0 1080 1920" style={{ width: 1080, height: 1920 }}>
-      {/* Top Headline + Highlight Box */}
-      <g transform={`translate(540, 385) scale(${interpolate(pop1, [0, 1], [0.9, 1])})`} opacity={pop1}>
-        <BoundedBoxText
-          x={-452}
-          y={-112}
-          width={904}
-          height={86}
-          text={scene.headline}
-          fontSize={42}
-          minFontSize={26}
-          color={COLORS.dark}
-        />
-        {scene.highlightBox && (
-          <>
-            <rect x={-452} y={-18} width={904} height={96} rx={18} fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth={4.5} />
-            <BoundedBoxText
-              x={-430}
-              y={-10}
-              width={860}
-              height={80}
-              text={scene.highlightBox}
-              fontSize={36}
-              minFontSize={22}
-              fontFamily={FONT_MONO}
-              color={COLORS.red}
+      {/* PHASE 1 (0s - ~2.5s): ANIMATED COVER DIORAMA INTRO TRANSITION */}
+      {coverExit > 0.01 && (
+        <g
+          transform={`translate(540, ${840 + coverShiftY}) scale(${coverEnter * coverScaleOut})`}
+          opacity={coverExit}
+        >
+          {/* Floating Ambient Finance Sparks */}
+          {[
+            { x: -340, y: -320, r: 16, c: COLORS.yellow, sp: 0.14 },
+            { x: 350, y: -270, r: 12, c: COLORS.green, sp: 0.18 },
+            { x: -360, y: 240, r: 14, c: COLORS.red, sp: 0.12 },
+            { x: 330, y: 260, r: 18, c: COLORS.yellow, sp: 0.16 },
+          ].map((pt, idx) => (
+            <circle
+              key={idx}
+              cx={pt.x}
+              cy={pt.y + Math.sin(localFrame * pt.sp + idx) * 18}
+              r={pt.r}
+              fill={pt.c}
+              opacity={0.75}
+              stroke={COLORS.ink}
+              strokeWidth={2.5}
             />
-          </>
-        )}
-      </g>
+          ))}
 
-      {/* LEFT OPTION CARD */}
-      <g transform={`translate(${interpolate(pop2, [0, 1], [235, 290])}, 905)`} opacity={pop2}>
-        <rect x={-216} y={-340} width={432} height={680} rx={24} fill={COLORS.white} stroke={COLORS.ink} strokeWidth={4.5} />
-        <rect x={-216} y={-340} width={432} height={68} rx={20} fill={COLORS.dark} />
-        <rect x={-216} y={-298} width={432} height={26} fill={COLORS.dark} />
-        <BoundedBoxText
-          x={-200}
-          y={-336}
-          width={400}
-          height={60}
-          text={scene.leftTitle || "OPSI A"}
-          fontSize={25}
-          minFontSize={18}
-          fontFamily={FONT_MONO}
-          color={COLORS.yellow}
-        />
+          {/* Bold Cover-style Headline + Navy/Yellow Contrast Pill */}
+          <g transform="translate(0, -455)">
+            <BoundedBoxText
+              x={-450}
+              y={-95}
+              width={900}
+              height={96}
+              text={coverTopText}
+              fontSize={56}
+              minFontSize={32}
+              color={COLORS.dark}
+            />
+            <rect x={-420} y={24} width={840} height={114} rx={24} fill={COLORS.yellow} />
+            <rect x={-420} y={14} width={840} height={114} rx={24} fill={COLORS.navy} stroke={COLORS.dark} strokeWidth={4.5} />
+            <BoundedBoxText
+              x={-396}
+              y={22}
+              width={792}
+              height={98}
+              text={coverPillText}
+              fontSize={44}
+              minFontSize={26}
+              fontFamily={FONT_SANS}
+              color={COLORS.yellow}
+            />
+          </g>
 
-        {/* Rich Illustration in Top Half of Card */}
-        <TopicIllustration type={scene.leftIllustration || scene.illustration || "house"} x={0} y={-120} scale={1.18} />
-        <ReactionBadge type={scene.leftIcon || "none"} x={142} y={-208} scale={0.78} />
+          {/* Animated 3D Isometric Diorama Stage (matches @kalbotau Cover!) */}
+          <g transform="translate(0, 75)">
+            {/* Pulsing dashed aura */}
+            <circle
+              cx={0}
+              cy={-20}
+              r={260 + Math.sin(localFrame * 0.12) * 8}
+              fill="rgba(255,214,0,0.14)"
+              stroke={COLORS.yellow}
+              strokeWidth={4}
+              strokeDasharray="16 14"
+              transform={`rotate(${(localFrame * 0.6) % 360})`}
+            />
 
-        {/* Bounded Value Pill (never hits VS!) */}
-        <rect x={-182} y={24} width={364} height={134} rx={18} fill="#F8FAFC" stroke={COLORS.ink} strokeWidth={3.5} />
-        <BoundedBoxText
-          x={-168}
-          y={32}
-          width={336}
-          height={118}
-          text={scene.leftValue || "A"}
-          fontSize={42}
-          minFontSize={24}
-          fontFamily={FONT_MONO}
-          color={COLORS.dark}
-        />
+            {/* Isometric Diorama Plinth */}
+            <polygon points="-340,120 0,30 340,120 0,210" fill="#E2E8F0" stroke={COLORS.dark} strokeWidth={4.5} strokeLinejoin="round" />
+            <polygon points="-340,120 0,210 0,236 -340,146" fill="#94A3B8" stroke={COLORS.dark} strokeWidth={4} strokeLinejoin="round" />
+            <polygon points="340,120 0,210 0,236 340,146" fill={COLORS.navy} stroke={COLORS.dark} strokeWidth={4} strokeLinejoin="round" />
 
-        <BoundedBoxText
-          x={-188}
-          y={178}
-          width={376}
-          height={130}
-          text={scene.leftNote || ""}
-          fontSize={26}
-          minFontSize={19}
-          fontWeight={700}
-          color={COLORS.muted}
-        />
-      </g>
+            {/* Live Animated Hero Illustrations interacting on the diorama */}
+            <TopicIllustration
+              type={scene.leftIllustration || scene.illustration || "house"}
+              x={-118}
+              y={24}
+              scale={1.38}
+            />
+            <TopicIllustration
+              type={scene.rightIllustration || "money_rupiah"}
+              x={130}
+              y={32}
+              scale={1.32}
+            />
+            <ReactionBadge type={scene.rightIcon || scene.leftIcon || "arrow_up"} x={252} y={-148} scale={1.25} />
+          </g>
 
-      {/* RIGHT OPTION CARD */}
-      <g transform={`translate(${interpolate(pop2, [0, 1], [845, 790])}, 905)`} opacity={pop2}>
-        <rect x={-216} y={-340} width={432} height={680} rx={24} fill={COLORS.white} stroke={COLORS.green} strokeWidth={4.5} />
-        <rect x={-216} y={-340} width={432} height={68} rx={20} fill={COLORS.green} />
-        <rect x={-216} y={-298} width={432} height={26} fill={COLORS.green} />
-        <BoundedBoxText
-          x={-200}
-          y={-336}
-          width={400}
-          height={60}
-          text={scene.rightTitle || "OPSI B"}
-          fontSize={25}
-          minFontSize={18}
-          fontFamily={FONT_MONO}
-          color={COLORS.white}
-        />
+          {/* Swinging Yellow Callout Pill + Curved Arrow */}
+          {coverCalloutText && (
+            <g transform={`translate(-155, 365) rotate(${-3 + Math.sin(localFrame * 0.14) * 2.5})`}>
+              <rect x={-230} y={-40} width={460} height={80} rx={16} fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth={4.5} />
+              <BoundedBoxText
+                x={-214}
+                y={-32}
+                width={428}
+                height={64}
+                text={coverCalloutText}
+                fontSize={30}
+                minFontSize={20}
+                fontFamily={FONT_MONO}
+                color={COLORS.red}
+              />
+              <path d="M 248 4 Q 306 -4, 336 -54" fill="none" stroke={COLORS.dark} strokeWidth={5.5} strokeLinecap="round" />
+              <polygon points="342,-66 320,-48 346,-40" fill={COLORS.yellow} stroke={COLORS.dark} strokeWidth={3} />
+            </g>
+          )}
+        </g>
+      )}
 
-        {/* Rich Illustration in Top Half of Card */}
-        <TopicIllustration type={scene.rightIllustration || "money_rupiah"} x={0} y={-120} scale={1.18} />
-        <ReactionBadge type={scene.rightIcon || "none"} x={142} y={-208} scale={0.78} />
+      {/* PHASE 2 (~2.5s+): SMOOTH REVEAL OF 2 COMPARISON / HOOK NUMBER CARDS */}
+      {duelSpring > 0.01 && (
+        <g opacity={duelSpring}>
+          {/* Top Headline + Highlight Box */}
+          <g transform={`translate(540, 385) scale(${interpolate(duelSpring, [0, 1], [0.9, 1])})`}>
+            <BoundedBoxText
+              x={-452}
+              y={-112}
+              width={904}
+              height={86}
+              text={scene.headline}
+              fontSize={42}
+              minFontSize={26}
+              color={COLORS.dark}
+            />
+            {scene.highlightBox && (
+              <>
+                <rect x={-452} y={-18} width={904} height={96} rx={18} fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth={4.5} />
+                <BoundedBoxText
+                  x={-430}
+                  y={-10}
+                  width={860}
+                  height={80}
+                  text={scene.highlightBox}
+                  fontSize={36}
+                  minFontSize={22}
+                  fontFamily={FONT_MONO}
+                  color={COLORS.red}
+                />
+              </>
+            )}
+          </g>
 
-        {/* Bounded Value Pill */}
-        <rect x={-182} y={24} width={364} height={134} rx={18} fill="#ECFDF5" stroke={COLORS.green} strokeWidth={3.5} />
-        <BoundedBoxText
-          x={-168}
-          y={32}
-          width={336}
-          height={118}
-          text={scene.rightValue || "B"}
-          fontSize={42}
-          minFontSize={24}
-          fontFamily={FONT_MONO}
-          color={COLORS.green}
-        />
+          {/* LEFT OPTION CARD */}
+          <g transform={`translate(${interpolate(duelSpring, [0, 1], [180, 290])}, 905)`}>
+            <rect x={-216} y={-340} width={432} height={680} rx={24} fill={COLORS.white} stroke={COLORS.ink} strokeWidth={4.5} />
+            <rect x={-216} y={-340} width={432} height={68} rx={20} fill={COLORS.dark} />
+            <rect x={-216} y={-298} width={432} height={26} fill={COLORS.dark} />
+            <BoundedBoxText
+              x={-200}
+              y={-336}
+              width={400}
+              height={60}
+              text={scene.leftTitle || "OPSI A"}
+              fontSize={25}
+              minFontSize={18}
+              fontFamily={FONT_MONO}
+              color={COLORS.yellow}
+            />
 
-        <BoundedBoxText
-          x={-188}
-          y={178}
-          width={376}
-          height={130}
-          text={scene.rightNote || ""}
-          fontSize={26}
-          minFontSize={19}
-          fontWeight={700}
-          color={COLORS.dark}
-        />
-      </g>
+            <TopicIllustration type={scene.leftIllustration || scene.illustration || "house"} x={0} y={-120} scale={1.18} />
+            <ReactionBadge type={scene.leftIcon || "none"} x={142} y={-208} scale={0.78} />
 
-      {/* Center VS Circle placed neatly in the gap between cards */}
-      <circle cx={540} cy={785} r={46} fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth={5} />
-      <text x={540} y={798} textAnchor="middle" fontFamily={FONT_MONO} fontSize={32} fontWeight={800} fill={COLORS.dark}>
-        VS
-      </text>
+            <rect x={-182} y={24} width={364} height={134} rx={18} fill="#F8FAFC" stroke={COLORS.ink} strokeWidth={3.5} />
+            <BoundedBoxText
+              x={-168}
+              y={32}
+              width={336}
+              height={118}
+              text={scene.leftValue || "A"}
+              fontSize={42}
+              minFontSize={24}
+              fontFamily={FONT_MONO}
+              color={COLORS.dark}
+            />
 
-      {scene.bottomBanner && (
-        <g transform={`translate(540, 1410) scale(${interpolate(pop3, [0, 1], [0.88, 1])})`} opacity={pop3}>
-          <rect x={-452} y={-50} width={904} height={100} rx={18} fill={COLORS.dark} />
-          <BoundedBoxText
-            x={-430}
-            y={-42}
-            width={860}
-            height={84}
-            text={scene.bottomBanner}
-            fontSize={29}
-            minFontSize={20}
-            fontFamily={FONT_MONO}
-            color={COLORS.yellow}
-          />
+            <BoundedBoxText
+              x={-188}
+              y={178}
+              width={376}
+              height={130}
+              text={scene.leftNote || ""}
+              fontSize={26}
+              minFontSize={19}
+              fontWeight={700}
+              color={COLORS.muted}
+            />
+          </g>
+
+          {/* RIGHT OPTION CARD */}
+          <g transform={`translate(${interpolate(duelSpring, [0, 1], [900, 790])}, 905)`}>
+            <rect x={-216} y={-340} width={432} height={680} rx={24} fill={COLORS.white} stroke={COLORS.green} strokeWidth={4.5} />
+            <rect x={-216} y={-340} width={432} height={68} rx={20} fill={COLORS.green} />
+            <rect x={-216} y={-298} width={432} height={26} fill={COLORS.green} />
+            <BoundedBoxText
+              x={-200}
+              y={-336}
+              width={400}
+              height={60}
+              text={scene.rightTitle || "OPSI B"}
+              fontSize={25}
+              minFontSize={18}
+              fontFamily={FONT_MONO}
+              color={COLORS.white}
+            />
+
+            <TopicIllustration type={scene.rightIllustration || "money_rupiah"} x={0} y={-120} scale={1.18} />
+            <ReactionBadge type={scene.rightIcon || "none"} x={142} y={-208} scale={0.78} />
+
+            <rect x={-182} y={24} width={364} height={134} rx={18} fill="#ECFDF5" stroke={COLORS.green} strokeWidth={3.5} />
+            <BoundedBoxText
+              x={-168}
+              y={32}
+              width={336}
+              height={118}
+              text={scene.rightValue || "B"}
+              fontSize={42}
+              minFontSize={24}
+              fontFamily={FONT_MONO}
+              color={COLORS.green}
+            />
+
+            <BoundedBoxText
+              x={-188}
+              y={178}
+              width={376}
+              height={130}
+              text={scene.rightNote || ""}
+              fontSize={26}
+              minFontSize={19}
+              fontWeight={700}
+              color={COLORS.dark}
+            />
+          </g>
+
+          {/* Center VS Circle */}
+          <g transform={`translate(540, 785) scale(${duelSpring * (1 + Math.sin(localFrame * 0.16) * 0.05)})`}>
+            <circle cx={0} cy={0} r={46} fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth={5} />
+            <text x={0} y={13} textAnchor="middle" fontFamily={FONT_MONO} fontSize={32} fontWeight={800} fill={COLORS.dark}>
+              VS
+            </text>
+          </g>
+
+          {scene.bottomBanner && (
+            <g transform={`translate(540, 1410) scale(${interpolate(duelBannerSpring, [0, 1], [0.88, 1])})`} opacity={duelBannerSpring}>
+              <rect x={-452} y={-50} width={904} height={100} rx={18} fill={COLORS.dark} />
+              <BoundedBoxText
+                x={-430}
+                y={-42}
+                width={860}
+                height={84}
+                text={scene.bottomBanner}
+                fontSize={29}
+                minFontSize={20}
+                fontFamily={FONT_MONO}
+                color={COLORS.yellow}
+              />
+            </g>
+          )}
         </g>
       )}
     </svg>
@@ -1222,7 +1386,17 @@ export const AutoEpisode: React.FC<AutoEpisodeProps> = (props) => {
             />
           </div>
         ) : (
-          activeScene && <RenderAutoScene scene={activeScene} localFrame={localFrame} />
+          activeScene && (
+            <RenderAutoScene
+              scene={activeScene}
+              localFrame={localFrame}
+              coverMeta={{
+                top: props.hookCoverTop,
+                pill: props.hookCoverPill,
+                callout: props.hookCoverCallout,
+              }}
+            />
+          )
         )}
       </EditorialScene>
 

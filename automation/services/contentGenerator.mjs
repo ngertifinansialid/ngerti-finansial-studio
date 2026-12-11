@@ -311,7 +311,7 @@ SOP WAJIB BONGKAR BISNIS v2.1:
    - worthItText / notWorthItText: MAKS 74 karakter
 6. WAJIB ILUSTRASI & IKON RELEVAN DI SETIAP SCENE:
    Pilih nama ilustrasi HANYA dari daftar resmi ini:
-   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl"]
+   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl","marketplace","discount_tag","delivery_truck","freelancer","branch_expand","megaphone","camera_studio","credit_card"]
    Pilih reactionIcon/leftIcon/rightIcon HANYA dari:
    ["arrow_up","arrow_down","emoji_smile","emoji_cry","emoji_shock","warning","none"]
 7. Buat TEPAT 7 scene berurutan mengikuti RUMUS BAKU BONGKAR BISNIS:
@@ -331,7 +331,7 @@ SOP WAJIB BONGKAR BISNIS v2.1:
    - coverHeadlinePill: 2-4 kata hook di pill kontras (contoh: "untung atau boncos?" atau "beneran cuan?")
    - coverCallout: 2-3 kata callout panah (contoh: "BEP 8 BULAN!")
    - coverImagePrompt: deskripsi objek diorama 3D isometrik dalam bahasa Inggris tanpa teks apa pun.
-10. Subtitle mendukung highlight inline: {{kuning}}, [[merah]], <<hijau>>. Copywriting khusus 4 platform: title_yt (wajib #Shorts, maks 95 karakter), description_yt, caption_ig, caption_fb, caption_tiktok.
+10. Subtitle mendukung highlight inline: {{kuning}}, [[merah]], <<hijau>>. PENTING: subtitleText pada setiap scene WAJIB berisi kalimat/ringkasan VO yang sedang diucapkan (6-12 kata), JANGAN hanya 2 kata judul kartu! Copywriting khusus 4 platform: title_yt (wajib #Shorts, maks 95 karakter), description_yt, caption_ig, caption_fb, caption_tiktok.
 
 Kembalikan HANYA JSON valid dengan struktur:
 {
@@ -389,7 +389,7 @@ SOP WAJIB NGERTI FINANSIAL v2.1:
    - bars[].label: MAKS 14 karakter, bars[].valueText: MAKS 12 karakter
 5. WAJIB ILUSTRASI & IKON RELEVAN DI SETIAP SCENE (DILARANG POLOSAN!):
    Pilih nama ilustrasi HANYA dari daftar resmi ini:
-   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl"]
+   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl","marketplace","discount_tag","delivery_truck","freelancer","branch_expand","megaphone","camera_studio","credit_card"]
    Pilih reactionIcon/leftIcon/rightIcon HANYA dari:
    ["arrow_up","arrow_down","emoji_smile","emoji_cry","emoji_shock","warning","none"]
 6. Buat TEPAT 5 scene berurutan:
@@ -405,7 +405,7 @@ SOP WAJIB NGERTI FINANSIAL v2.1:
    - coverHeadlinePill: 2-4 kata hook di pill kontras (contoh: "rugi ratusan juta?" atau "mana lebih cuan?")
    - coverCallout: 2-3 kata callout panah (contoh: "+Rp300 JT BUNGA!")
    - coverImagePrompt: deskripsi objek diorama 3D isometrik dalam bahasa Inggris tanpa teks apa pun (misal: "3D isometric cutaway miniature house next to stacks of red Indonesian Rupiah banknotes and gold coins").
-9. Subtitle mendukung highlight inline: {{kuning}}, [[merah]], <<hijau>>.
+9. Subtitle mendukung highlight inline: {{kuning}}, [[merah]], <<hijau>>. PENTING: subtitleText pada setiap scene WAJIB berisi kalimat/ringkasan VO yang sedang diucapkan (6-12 kata), JANGAN hanya 2 kata judul kartu!
 10. Copywriting khusus 4 platform:
    - title_yt: wajib menyertakan "#Shorts", maks 95 karakter, hook kuat.
    - description_yt, caption_ig, caption_fb, caption_tiktok.
@@ -892,6 +892,9 @@ export async function generateAndRenderEpisode(cfg, topicRow) {
     outroCtaLine2:
       bp.outroCtaLine2 ||
       (bp.seriesType === "bongkar-bisnis" ? "KOMEN BISNIS APA LAGI? ↓" : "KOMEN DI BAWAH ↓"),
+    hookCoverTop: bp.coverHeadlineTop || bp.caseTitle,
+    hookCoverPill: bp.coverHeadlinePill || "",
+    hookCoverCallout: bp.coverCallout || "",
     scenes: alignedScenes,
     subtitles,
   };

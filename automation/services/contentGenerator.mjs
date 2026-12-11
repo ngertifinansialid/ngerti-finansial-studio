@@ -493,8 +493,17 @@ Kembalikan HANYA JSON valid dengan struktur:
     throw new Error("Blueprint Gemini tidak memiliki daftar scenes.");
   }
 
-  // Sanitize bar ratios & colors so Remotion interpolate never sees NaN or white-on-white bars
-  for (const sc of bp.scenes) {
+  bp.caseTitle = String(bp.caseTitle || bp.seriesTitle || "NGERTI FINANSIAL").slice(0, 28);
+
+  // Sanitize scene fields, bar ratios & colors so Remotion & TTS never see undefined/.length crashes
+  bp.scenes = bp.scenes.map((rawSc, sIdx) => {
+    const sc = { ...(rawSc || {}) };
+    sc.kind = sc.kind || "hook_duel";
+    sc.topTag = String(sc.topTag || `${bp.seriesTitle || "NGERTI FINANSIAL"} • BAGIAN ${sIdx + 1}`);
+    sc.headline = String(sc.headline || bp.caseTitle || "FAKTA FINANSIAL");
+    sc.voText = String(sc.voText || sc.subline || sc.headline || "Simak hitungan lengkapnya.");
+    sc.subtitleText = String(sc.subtitleText || sc.headline);
+
     if (Array.isArray(sc.bars)) {
       sc.bars = sc.bars.map((b, idx) => {
         const raw = Number(String(b?.ratio ?? "").replace("%", "").trim());
@@ -507,13 +516,15 @@ Kembalikan HANYA JSON valid dengan struktur:
           : "green";
         return {
           ...b,
-          valueText: b?.valueText || "—",
+          label: String(b?.label || `Opsi ${idx + 1}`),
+          valueText: String(b?.valueText || "—"),
           ratio: Math.max(0.2, Math.min(0.98, norm)),
           color: safeColor,
         };
       });
     }
-  }
+    return sc;
+  });
 
   log("CONTENT", `Blueprint SOP v2.1 generated: ${bp.seriesTitle} — ${bp.caseTitle} (${bp.scenes.length} scenes)`);
   return bp;
@@ -599,11 +610,12 @@ async function synthesizeTtsWithFallback(cfg, text) {
       return pcm;
     } catch (err) {
       lastErr = err;
-      log("TTS", `Model ${model} gagal/habis kuota (${err.message.slice(0, 120)}), mencoba fallback berikutnya...`);
+      const errTxt = String(err?.message || err || "Unknown TTS error");
+      log("TTS", `Model ${model} gagal/habis kuota (${errTxt.slice(0, 120)}), mencoba fallback berikutnya...`);
     }
   }
 
-  throw lastErr;
+  throw lastErr || new Error("Seluruh model Gemini TTS gagal mengembalikan audio.");
 }
 
 /**
@@ -611,15 +623,20 @@ async function synthesizeTtsWithFallback(cfg, text) {
  * with word-count proportional fallback if fewer clean pauses are detected.
  */
 function splitPcmByPauses(pcm, texts) {
-  const n = texts.length;
-  if (n <= 1) return [pcm];
+  const safePcm = pcm && pcm.length > 0 ? pcm : new Float32Array(Math.round(SR * 2));
+  const safeTexts = Array.isArray(texts) && texts.length > 0 ? texts : [""];
+  const n = safeTexts.length;
+  if (n <= 1) return [safePcm];
 
   // Trim outer silence first
   let s0 = 0;
-  let s1 = pcm.length - 1;
-  while (s0 < s1 && Math.abs(pcm[s0]) < 0.014) s0++;
-  while (s1 > s0 && Math.abs(pcm[s1]) < 0.014) s1--;
-  const trimmed = pcm.slice(Math.max(0, s0 - Math.round(0.03 * SR)), Math.min(pcm.length, s1 + Math.round(0.05 * SR)));
+  let s1 = safePcm.length - 1;
+  while (s0 < s1 && Math.abs(safePcm[s0]) < 0.014) s0++;
+  while (s1 > s0 && Math.abs(safePcm[s1]) < 0.014) s1--;
+  const trimmed = safePcm.slice(
+    Math.max(0, s0 - Math.round(0.03 * SR)),
+    Math.min(safePcm.length, s1 + Math.round(0.05 * SR))
+  );
 
   // Find internal silence intervals >= 0.28s using 40ms RMS windows
   const win = Math.round(SR * 0.04);
@@ -764,8 +781,11 @@ export async function generateAndRenderEpisode(cfg, topicRow) {
   const partASegments = splitPcmByPauses(partAPcm, partAScenes.map((s) => s.voText));
   const partBSegments = splitPcmByPauses(partBPcm, partBTexts);
 
-  const scenePcms = [...partASegments, ...partBSegments.slice(0, partBSegments.length - 1)];
-  const outroPcm = partBSegments[partBSegments.length - 1];
+  const scenePcms = [...partASegments, ...partBSegments.slice(0, Math.max(0, partBSegments.length - 1))].map(
+    (seg) => (seg && seg.length > 0 ? seg : new Float32Array(Math.round(SR * 1.5)))
+  );
+  const outroPcmRaw = partBSegments[partBSegments.length - 1];
+  const outroPcm = outroPcmRaw && outroPcmRaw.length > 0 ? outroPcmRaw : new Float32Array(Math.round(SR * 1.5));
 
   const gapSec = 0.30;
   const outroTailHoldSec = 1.65;

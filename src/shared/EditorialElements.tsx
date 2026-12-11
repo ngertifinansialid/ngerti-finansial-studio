@@ -21,7 +21,9 @@ export const SourceCardSvg: React.FC<{
     config: { damping: 16, stiffness: 130 },
   });
   const halfW = width / 2;
-  const quoteFontSize = quote.length > 72 ? 23 : quote.length > 48 ? 26 : 29;
+  const safeHeader = String(header || "");
+  const safeQuote = String(quote || "");
+  const quoteFontSize = safeQuote.length > 72 ? 23 : safeQuote.length > 48 ? 26 : 29;
 
   return (
     <g
@@ -51,7 +53,7 @@ export const SourceCardSvg: React.FC<{
             alignItems: "center",
             justifyContent: "center",
             fontFamily: FONT_MONO,
-            fontSize: header.length > 42 ? 17 : 20,
+            fontSize: safeHeader.length > 42 ? 17 : 20,
             fontWeight: 800,
             color: COLORS.yellow,
             letterSpacing: "0.08em",
@@ -122,7 +124,8 @@ export const RedStampSvg: React.FC<{
     config: { damping: 9, stiffness: 260 },
   });
   const sc = interpolate(pop, [0, 1], [2.35, 1]);
-  const fittedFont = text.length > 22 ? Math.min(fontSize, 36) : text.length > 16 ? Math.min(fontSize, 42) : fontSize;
+  const safeText = String(text || "");
+  const fittedFont = safeText.length > 22 ? Math.min(fontSize, 36) : safeText.length > 16 ? Math.min(fontSize, 42) : fontSize;
   const h = Math.round(fittedFont * 2.1);
 
   return (

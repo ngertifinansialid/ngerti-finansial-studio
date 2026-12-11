@@ -169,7 +169,7 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({
             <div
               style={{
                 fontFamily: FONT_MONO,
-                fontSize: caseTitle.length > 20 ? 17 : 20,
+                fontSize: String(caseTitle || "").length > 20 ? 17 : 20,
                 fontWeight: 800,
                 color: primaryText,
                 letterSpacing: "0.04em",
@@ -178,7 +178,7 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({
                 textOverflow: "ellipsis",
               }}
             >
-              {caseTitle}
+              {caseTitle || ""}
             </div>
           </div>
 
@@ -373,13 +373,13 @@ export const SubtitleBar: React.FC<{
         <span
           style={{
             fontFamily: FONT_SANS,
-            fontSize: cue.text.length > 68 ? 38 : 44,
+            fontSize: String(cue?.text || "").length > 68 ? 38 : 44,
             fontWeight: 800,
             letterSpacing: "-0.02em",
             lineHeight: 1.22,
           }}
         >
-          {renderHighlightedText(cue.text, xray)}
+          {renderHighlightedText(String(cue?.text || ""), xray)}
         </span>
       </div>
     </div>

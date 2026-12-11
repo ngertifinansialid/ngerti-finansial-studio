@@ -1,6 +1,6 @@
 import { createYouTubeClient } from "../services/googleAuth.mjs";
 import { getDriveVideoStream } from "../services/driveStorage.mjs";
-import { log, withRetry } from "../utils/retry.mjs";
+import { log, sleep, withRetry } from "../utils/retry.mjs";
 
 function enforceShortsTag(title) {
   const clean = String(title || "Ngerti Finansial").trim();
@@ -86,18 +86,22 @@ export async function publishToYouTubeShorts({ cfg, driveFileId, coverFileId, ti
   const url = `https://youtube.com/shorts/${videoId}`;
   log("YT", `YouTube Shorts berhasil dipublikasikan: ${url}`);
 
-  // Best-effort custom thumbnail upload (non-blocking if channel lacks custom thumbnail permission)
+  // Wait briefly for YouTube's initial video processor to settle so it doesn't overwrite thumbnails.set
+  // Note: On YouTube Shorts, custom thumbnails apply to desktop/search/grid; mobile Shorts shelf relies on frame selection.
   if (coverFileId) {
     try {
+      log("YT", `Menunggu 25 detik agar transcoding YouTube stabil sebelum memasang cover ${videoId}...`);
+      await sleep(25000);
       const { stream: coverStream } = await getDriveVideoStream(cfg, coverFileId);
-      await youtube.thumbnails.set({
+      const thumbRes = await youtube.thumbnails.set({
         videoId,
         media: {
           mimeType: "image/png",
           body: coverStream,
         },
       });
-      log("YT", `Custom cover thumbnail berhasil dipasang ke video ${videoId}.`);
+      const thumbUrl = thumbRes?.data?.items?.[0]?.default?.url || "";
+      log("YT", `Custom cover thumbnail berhasil dipasang ke video ${videoId}${thumbUrl ? ` (${thumbUrl})` : ""}.`);
     } catch (thumbErr) {
       log("YT", `Info: skip custom thumbnail YT (${thumbErr?.message || thumbErr}).`);
     }

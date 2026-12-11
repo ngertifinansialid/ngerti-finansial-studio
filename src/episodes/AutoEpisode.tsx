@@ -1,5 +1,8 @@
 import React from "react";
 import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { Box as RoughBox, Highlight as RoughHighlight, Underline as RoughUnderline } from "@remotion/rough-notation";
+import { Star } from "@remotion/shapes";
+import { AlertCircle, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import {
   EditorialHeader,
   EditorialScene,
@@ -198,6 +201,9 @@ const BoundedBoxText: React.FC<{
   align?: "center" | "left" | "right";
   letterSpacing?: string;
   lineHeight?: number;
+  roughStyle?: "underline" | "highlight" | "box";
+  roughProgress?: number;
+  roughColor?: string;
 }> = ({
   x,
   y,
@@ -212,6 +218,9 @@ const BoundedBoxText: React.FC<{
   align = "center",
   letterSpacing = "-0.01em",
   lineHeight = 1.15,
+  roughStyle,
+  roughProgress = 1,
+  roughColor = COLORS.yellow,
 }) => {
   const len = String(text || "").length;
   const adaptiveSize =
@@ -222,6 +231,23 @@ const BoundedBoxText: React.FC<{
       : len > 18
       ? Math.max(minFontSize, Math.round(fontSize * 0.88))
       : fontSize;
+
+  const content =
+    roughStyle === "underline" ? (
+      <RoughUnderline progress={roughProgress} color={roughColor} strokeWidth={5} seed={7}>
+        <span>{text}</span>
+      </RoughUnderline>
+    ) : roughStyle === "highlight" ? (
+      <RoughHighlight progress={roughProgress} color={roughColor} seed={7}>
+        <span>{text}</span>
+      </RoughHighlight>
+    ) : roughStyle === "box" ? (
+      <RoughBox progress={roughProgress} color={roughColor} strokeWidth={4} seed={7}>
+        <span>{text}</span>
+      </RoughBox>
+    ) : (
+      text
+    );
 
   return (
     <foreignObject x={x} y={y} width={width} height={height}>
@@ -247,7 +273,7 @@ const BoundedBoxText: React.FC<{
           boxSizing: "border-box",
         }}
       >
-        {text}
+        {content}
       </div>
     </foreignObject>
   );
@@ -309,12 +335,33 @@ const RenderAutoScene: React.FC<{
           {rows.slice(0, 4).map((r, idx) => {
             const ry = -196 + idx * 114;
             const rPop = spring({ frame: Math.max(0, localFrame - (12 + idx * 16)), fps, config: { damping: 14, stiffness: 190 } });
+            const rowIconColor =
+              r.accent === "red"
+                ? COLORS.red
+                : r.accent === "green"
+                ? COLORS.green
+                : r.accent === "yellow"
+                ? COLORS.yellow
+                : COLORS.xrayCyan;
             return (
               <g key={idx} transform={`translate(0, ${ry})`} opacity={rPop}>
+                <foreignObject x={-402} y={-14} width={40} height={40}>
+                  <div style={{ width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    {r.accent === "red" ? (
+                      <TrendingDown size={28} color={rowIconColor} strokeWidth={2.6} />
+                    ) : r.accent === "green" ? (
+                      <TrendingUp size={28} color={rowIconColor} strokeWidth={2.6} />
+                    ) : r.accent === "yellow" ? (
+                      <AlertCircle size={28} color={rowIconColor} strokeWidth={2.6} />
+                    ) : (
+                      <Wallet size={28} color={rowIconColor} strokeWidth={2.6} />
+                    )}
+                  </div>
+                </foreignObject>
                 <BoundedBoxText
-                  x={-396}
+                  x={-354}
                   y={-28}
-                  width={480}
+                  width={438}
                   height={70}
                   text={r.label}
                   fontSize={26}
@@ -381,6 +428,9 @@ const RenderAutoScene: React.FC<{
               minFontSize={36}
               fontFamily={FONT_MONO}
               color={COLORS.white}
+              roughStyle="underline"
+              roughColor={COLORS.yellow}
+              roughProgress={interpolate(localFrame, [32, 56], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
             />
           </g>
         )}
@@ -796,10 +846,24 @@ const RenderAutoScene: React.FC<{
                 <g key={idx} transform={`translate(${interpolate(rPop, [0, 1], [50, 0])}, ${rowY})`} opacity={rPop}>
                   <rect x={-462} y={0} width={924} height={116} rx={18} fill={COLORS.white} stroke={COLORS.ink} strokeWidth={3.5} />
                   <rect x={-462} y={0} width={22} height={116} rx={10} fill={barColor} />
+                  <rect x={-424} y={32} width={52} height={52} rx={12} fill={pillFill} stroke={COLORS.ink} strokeWidth={2} />
+                  <foreignObject x={-424} y={32} width={52} height={52}>
+                    <div style={{ width: 52, height: 52, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      {r.accent === "red" ? (
+                        <TrendingDown size={28} color={COLORS.red} strokeWidth={2.6} />
+                      ) : r.accent === "green" ? (
+                        <TrendingUp size={28} color={COLORS.green} strokeWidth={2.6} />
+                      ) : r.accent === "yellow" ? (
+                        <AlertCircle size={28} color={COLORS.dark} strokeWidth={2.6} />
+                      ) : (
+                        <Wallet size={28} color={COLORS.navy} strokeWidth={2.6} />
+                      )}
+                    </div>
+                  </foreignObject>
                   <BoundedBoxText
-                    x={-420}
+                    x={-358}
                     y={10}
-                    width={520}
+                    width={462}
                     height={96}
                     text={r.label}
                     fontSize={27}
@@ -939,6 +1003,9 @@ const RenderAutoScene: React.FC<{
             fontFamily={FONT_MONO}
             color={COLORS.yellow}
             align="left"
+            roughStyle="underline"
+            roughColor={COLORS.red}
+            roughProgress={interpolate(localFrame, [18, 44], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
           />
           <BoundedBoxText
             x={-160}
@@ -1077,26 +1144,25 @@ const RenderAutoScene: React.FC<{
           transform={`translate(540, ${840 + coverShiftY}) scale(${coverEnter * coverScaleOut})`}
           opacity={coverExit}
         >
-          {/* Floating Ambient Finance Sparks */}
+          {/* Floating Animated Shapes (@remotion/shapes Star accents) */}
           {[
-            { x: -340, y: -320, r: 16, c: COLORS.yellow, sp: 0.14 },
-            { x: 350, y: -270, r: 12, c: COLORS.green, sp: 0.18 },
-            { x: -360, y: 240, r: 14, c: COLORS.red, sp: 0.12 },
-            { x: 330, y: 260, r: 18, c: COLORS.yellow, sp: 0.16 },
+            { x: -395, y: -195, r: 22, c: COLORS.yellow, sp: 0.14 },
+            { x: 355, y: -275, r: 17, c: COLORS.green, sp: 0.18 },
+            { x: -365, y: 245, r: 19, c: COLORS.red, sp: 0.12 },
+            { x: 335, y: 265, r: 24, c: COLORS.yellow, sp: 0.16 },
           ].map((pt, idx) => (
-            <circle
+            <g
               key={idx}
-              cx={pt.x}
-              cy={pt.y + Math.sin(localFrame * pt.sp + idx) * 18}
-              r={pt.r}
-              fill={pt.c}
-              opacity={0.75}
-              stroke={COLORS.ink}
-              strokeWidth={2.5}
-            />
+              transform={`translate(${pt.x}, ${pt.y + Math.sin(localFrame * pt.sp + idx) * 18}) rotate(${(localFrame * (idx % 2 === 0 ? 2.5 : -2.5)) % 360})`}
+              opacity={0.85}
+            >
+              <g transform={`translate(${-pt.r}, ${-pt.r})`}>
+                <Star points={5} innerRadius={pt.r * 0.45} outerRadius={pt.r} fill={pt.c} stroke={COLORS.ink} strokeWidth={2.5} />
+              </g>
+            </g>
           ))}
 
-          {/* Bold Cover-style Headline + Navy/Yellow Contrast Pill */}
+          {/* Bold Cover-style Headline + Navy/Yellow Contrast Pill with RoughNotation Marker */}
           <g transform="translate(0, -455)">
             <BoundedBoxText
               x={-450}
@@ -1107,6 +1173,9 @@ const RenderAutoScene: React.FC<{
               fontSize={56}
               minFontSize={32}
               color={COLORS.dark}
+              roughStyle="underline"
+              roughColor={COLORS.red}
+              roughProgress={interpolate(localFrame, [8, 32], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
             />
             <rect x={-420} y={24} width={840} height={114} rx={24} fill={COLORS.yellow} />
             <rect x={-420} y={14} width={840} height={114} rx={24} fill={COLORS.navy} stroke={COLORS.dark} strokeWidth={4.5} />

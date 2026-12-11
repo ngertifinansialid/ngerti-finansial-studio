@@ -1,6 +1,22 @@
 import React from "react";
+import { Lottie, type LottieAnimationData } from "@remotion/lottie";
 import { useCurrentFrame } from "remotion";
 import { COLORS, FONT_MONO, FONT_SANS } from "./theme";
+import fireLottie from "./lottie/1f525.json";
+import moneyFlyLottie from "./lottie/1f4b8.json";
+import cryLottie from "./lottie/1f62d.json";
+import shockLottie from "./lottie/1f631.json";
+import smileLottie from "./lottie/1f911.json";
+import ideaLottie from "./lottie/1f4a1.json";
+
+const LOTTIE_REACTIONS: Record<string, LottieAnimationData> = {
+  fire: fireLottie as unknown as LottieAnimationData,
+  money_fly: moneyFlyLottie as unknown as LottieAnimationData,
+  emoji_cry: cryLottie as unknown as LottieAnimationData,
+  emoji_shock: shockLottie as unknown as LottieAnimationData,
+  emoji_smile: smileLottie as unknown as LottieAnimationData,
+  idea: ideaLottie as unknown as LottieAnimationData,
+};
 
 export type IllustrationType =
   | "house"
@@ -31,7 +47,17 @@ export type IllustrationType =
   | "branch_expand"
   | "megaphone"
   | "camera_studio"
-  | "credit_card";
+  | "credit_card"
+  | "tenda_kuliner"
+  | "tea_booth"
+  | "coffee_cart"
+  | "winter_jacket"
+  | "kids_toys"
+  | "healthy_bento"
+  | "photocopy_machine"
+  | "shoe_care"
+  | "fried_chicken"
+  | "school_canteen";
 
 export type ReactionIconType =
   | "arrow_up"
@@ -40,6 +66,9 @@ export type ReactionIconType =
   | "emoji_cry"
   | "emoji_shock"
   | "warning"
+  | "fire"
+  | "money_fly"
+  | "idea"
   | "none";
 
 /**
@@ -548,12 +577,198 @@ export const TopicIllustration: React.FC<{
           </text>
         </g>
       )}
+
+      {t === "tenda_kuliner" && (
+        <g>
+          {/* Street food tent / tenda pecel lele + frying wok */}
+          <path d="M -86 -12 L 0 -58 L 86 -12 Z" fill={COLORS.red} stroke={stroke} strokeWidth={3.8} strokeLinejoin="round" />
+          <rect x={-76} y={-12} width={152} height={18} rx={4} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
+          <text x={0} y={2} textAnchor="middle" fontFamily={FONT_MONO} fontSize={13} fontWeight={800} fill={COLORS.dark}>
+            PECEL LELE
+          </text>
+          <line x1={-70} y1={6} x2={-70} y2={60} stroke={stroke} strokeWidth={4.5} />
+          <line x1={70} y1={6} x2={70} y2={60} stroke={stroke} strokeWidth={4.5} />
+          {/* Table + wok */}
+          <rect x={-62} y={34} width={124} height={24} rx={5} fill={COLORS.wood} stroke={stroke} strokeWidth={3.2} />
+          <path d="M -32 34 C -24 52, 24 52, 32 34 Z" fill={COLORS.dark} stroke={stroke} strokeWidth={2.8} />
+          <g transform={`translate(0, ${-steamRise * 0.6})`} opacity={steamAlpha}>
+            <path d="M -12 22 Q -18 12, -8 6 M 12 22 Q 6 12, 16 6" fill="none" stroke={stroke} strokeWidth={2.8} strokeLinecap="round" />
+          </g>
+        </g>
+      )}
+
+      {t === "tea_booth" && (
+        <g>
+          {/* Jumbo Iced Tea Cup + Franchise Booth Accent */}
+          <path d="M -38 -24 L 38 -24 L 26 58 L -26 58 Z" fill="#D97706" stroke={stroke} strokeWidth={3.8} strokeLinejoin="round" />
+          <path d="M -34 -8 L 34 -8 L 24 54 L -24 54 Z" fill="#F59E0B" opacity={0.85} />
+          <rect x={-44} y={-36} width={88} height={14} rx={6} fill={COLORS.green} stroke={stroke} strokeWidth={3.2} />
+          <g transform={`rotate(${swayDeg * 1.2}, 8, -36)`}>
+            <path d="M 8 -36 L 22 -72 L 34 -72" fill="none" stroke={COLORS.red} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+          {/* Floating Ice Cubes */}
+          <rect x={-18} y={4 + Math.sin(f * 0.16) * 3} width={16} height={16} rx={3} fill={COLORS.white} stroke={stroke} strokeWidth={2} />
+          <rect x={4} y={14 - Math.sin(f * 0.16) * 3} width={16} height={16} rx={3} fill={COLORS.white} stroke={stroke} strokeWidth={2} />
+          <rect x={-26} y={24} width={52} height={20} rx={5} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.2} />
+          <text x={0} y={39} textAnchor="middle" fontFamily={FONT_MONO} fontSize={13} fontWeight={800} fill={COLORS.dark}>
+            ES TEH
+          </text>
+        </g>
+      )}
+
+      {t === "coffee_cart" && (
+        <g transform={`translate(${Math.sin(f * 0.14) * 4}, 0)`}>
+          {/* Mobile Coffee Cart / Gerobak Keliling */}
+          <rect x={-64} y={-30} width={84} height={52} rx={8} fill={COLORS.navy} stroke={stroke} strokeWidth={3.5} />
+          <rect x={-56} y={-20} width={68} height={22} rx={4} fill={COLORS.yellow} />
+          <text x={-22} y={-4} textAnchor="middle" fontFamily={FONT_MONO} fontSize={13} fontWeight={800} fill={COLORS.dark}>
+            KOPI
+          </text>
+          {/* Umbrella */}
+          <path d="M -78 -42 L 26 -42 L 10 -66 L -62 -66 Z" fill={COLORS.red} stroke={stroke} strokeWidth={3} strokeLinejoin="round" />
+          <line x1={-26} y1={-42} x2={-26} y2={-30} stroke={stroke} strokeWidth={3.5} />
+          {/* Handlebar + Front Wheel */}
+          <path d="M 20 10 L 46 10 L 56 -22 L 68 -22" fill="none" stroke={stroke} strokeWidth={5} strokeLinecap="round" />
+          {[-42, 48].map((wx) => (
+            <g key={wx} transform={`translate(${wx}, 34) rotate(${wheelAngle})`}>
+              <circle cx={0} cy={0} r={20} fill={COLORS.dark} stroke={stroke} strokeWidth={3} />
+              <circle cx={0} cy={0} r={8} fill={COLORS.silver} />
+              <line x1={-12} y1={0} x2={12} y2={0} stroke={COLORS.white} strokeWidth={2} />
+            </g>
+          ))}
+        </g>
+      )}
+
+      {t === "winter_jacket" && (
+        <g>
+          {/* Puffer Winter Jacket + Animated Snowflakes */}
+          <path
+            d="M -32 -48 L 32 -48 L 74 -12 L 58 14 L 38 -2 L 38 56 L -38 56 L -38 -2 L -58 14 L -74 -12 Z"
+            fill={COLORS.navy}
+            stroke={stroke}
+            strokeWidth={3.8}
+            strokeLinejoin="round"
+          />
+          <line x1={0} y1={-46} x2={0} y2={56} stroke={COLORS.yellow} strokeWidth={4} />
+          <line x1={-34} y1={-16} x2={34} y2={-16} stroke={stroke} strokeWidth={2.5} />
+          <line x1={-36} y1={14} x2={36} y2={14} stroke={stroke} strokeWidth={2.5} />
+          <g transform={`translate(-62, ${-46 + (f % 24) * 1.2})`} opacity={0.9}>
+            <circle cx={0} cy={0} r={10} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2} />
+            <text x={0} y={5} textAnchor="middle" fontSize={14} fill={COLORS.navy}>❄</text>
+          </g>
+          <g transform={`translate(64, ${-34 + ((f + 12) % 24) * 1.1})`} opacity={0.9}>
+            <circle cx={0} cy={0} r={10} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2} />
+            <text x={0} y={5} textAnchor="middle" fontSize={14} fill={COLORS.navy}>❄</text>
+          </g>
+        </g>
+      )}
+
+      {t === "kids_toys" && (
+        <g>
+          {/* Colorful Stacked Blocks + Bouncing Play Ball */}
+          <rect x={-72} y={8} width={54} height={54} rx={8} fill={COLORS.red} stroke={stroke} strokeWidth={3.5} />
+          <text x={-45} y={44} textAnchor="middle" fontFamily={FONT_MONO} fontSize={26} fontWeight={800} fill={COLORS.white}>A</text>
+          <rect x={-12} y={8} width={54} height={54} rx={8} fill={COLORS.green} stroke={stroke} strokeWidth={3.5} />
+          <text x={15} y={44} textAnchor="middle" fontFamily={FONT_MONO} fontSize={26} fontWeight={800} fill={COLORS.white}>B</text>
+          <rect x={-42} y={-48} width={54} height={54} rx={8} fill={COLORS.yellow} stroke={stroke} strokeWidth={3.5} />
+          <text x={-15} y={-12} textAnchor="middle" fontFamily={FONT_MONO} fontSize={26} fontWeight={800} fill={COLORS.dark}>C</text>
+          <circle cx={62} cy={38 - Math.abs(Math.sin(f * 0.16)) * 28} r={20} fill={COLORS.xrayCyan} stroke={stroke} strokeWidth={3.2} />
+        </g>
+      )}
+
+      {t === "healthy_bento" && (
+        <g>
+          {/* Healthy Catering Bento Box */}
+          <rect x={-78} y={-40} width={156} height={96} rx={16} fill={cardFill} stroke={stroke} strokeWidth={4} />
+          <line x1={0} y1={-36} x2={0} y2={52} stroke={stroke} strokeWidth={3} />
+          <line x1={0} y1={8} x2={74} y2={8} stroke={stroke} strokeWidth={3} />
+          {/* Salad green leaf */}
+          <circle cx={-38} cy={6} r={26} fill={COLORS.green} stroke={stroke} strokeWidth={2.5} />
+          {/* Protein & egg */}
+          <rect x={14} y={-28} width={50} height={24} rx={6} fill="#F97316" stroke={stroke} strokeWidth={2.2} />
+          <circle cx={38} cy={30} r={14} fill={COLORS.white} stroke={stroke} strokeWidth={2.2} />
+          <circle cx={38} cy={30} r={7} fill={COLORS.yellow} />
+          <g transform={`translate(0, ${-steamRise * 0.55})`} opacity={steamAlpha}>
+            <path d="M -22 -48 Q -28 -60, -16 -68 M 20 -48 Q 14 -60, 26 -68" fill="none" stroke={COLORS.green} strokeWidth={3} strokeLinecap="round" />
+          </g>
+        </g>
+      )}
+
+      {t === "photocopy_machine" && (
+        <g>
+          {/* Office Photocopier + Moving Paper + Green Scan Line */}
+          <rect x={-64} y={-24} width={128} height={82} rx={10} fill={softFill} stroke={stroke} strokeWidth={3.8} />
+          <rect x={-70} y={-40} width={140} height={18} rx={6} fill={COLORS.navy} stroke={stroke} strokeWidth={3.5} />
+          {/* Paper tray + Animated output sheet */}
+          <rect x={44} y={-6} width={44} height={28} rx={4} fill={COLORS.white} stroke={stroke} strokeWidth={2.8} transform={`translate(${Math.sin(f * 0.16) * 5}, 0)`} />
+          <rect x={-46} y={-4} width={76} height={18} rx={4} fill={COLORS.dark} />
+          <rect x={-40 + ((f * 2.5) % 52)} y={0} width={14} height={10} rx={2} fill={COLORS.green} />
+          <line x1={-36} y1={32} x2={36} y2={32} stroke={stroke} strokeWidth={3} />
+        </g>
+      )}
+
+      {t === "shoe_care" && (
+        <g>
+          {/* Sneaker + Animated Brush & Cleaning Foam */}
+          <path
+            d="M -78 26 L -78 46 L 78 46 C 84 46, 86 24, 68 20 L 22 6 L -14 -24 L -56 -12 L -78 26 Z"
+            fill={COLORS.white}
+            stroke={stroke}
+            strokeWidth={4}
+            strokeLinejoin="round"
+          />
+          <rect x={-78} y={36} width={160} height={12} rx={5} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
+          <path d="M -22 -4 L -4 6 M -10 -12 L 8 -2" stroke={COLORS.navy} strokeWidth={3.5} strokeLinecap="round" />
+          {/* Animated bubbles */}
+          <g transform={`translate(${Math.sin(f * 0.18) * 6}, ${-Math.abs(Math.sin(f * 0.14)) * 6})`}>
+            <circle cx={-34} cy={-40} r={14} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2.8} />
+            <circle cx={-10} cy={-48} r={18} fill={COLORS.white} stroke={stroke} strokeWidth={2.8} />
+            <circle cx={18} cy={-36} r={12} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2.8} />
+          </g>
+        </g>
+      )}
+
+      {t === "fried_chicken" && (
+        <g>
+          {/* Crispy Fried Chicken Bucket */}
+          <path d="M -48 -14 L 48 -14 L 36 58 L -36 58 Z" fill={COLORS.red} stroke={stroke} strokeWidth={3.8} strokeLinejoin="round" />
+          <rect x={-42} y={8} width={84} height={28} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.5} />
+          <text x={0} y={28} textAnchor="middle" fontFamily={FONT_MONO} fontSize={14} fontWeight={800} fill={COLORS.dark}>
+            CRISPY
+          </text>
+          {/* Drumsticks */}
+          <g transform={`rotate(${-15 + swayDeg}, -16, -24)`}>
+            <ellipse cx={-16} cy={-32} rx={18} ry={22} fill="#D97706" stroke={stroke} strokeWidth={3.2} />
+            <rect x={-22} y={-16} width={12} height={12} fill={COLORS.white} />
+          </g>
+          <g transform={`rotate(${18 - swayDeg}, 18, -24)`}>
+            <ellipse cx={18} cy={-32} rx={18} ry={22} fill="#B45309" stroke={stroke} strokeWidth={3.2} />
+          </g>
+        </g>
+      )}
+
+      {t === "school_canteen" && (
+        <g>
+          {/* School Building + Canteen Counter + Swinging Bell */}
+          <rect x={-74} y={-14} width={148} height={74} rx={8} fill={cardFill} stroke={stroke} strokeWidth={3.8} />
+          <polygon points="-86,-14 0,-56 86,-14" fill={COLORS.navy} stroke={stroke} strokeWidth={3.8} strokeLinejoin="round" />
+          <rect x={-52} y={4} width={104} height={28} rx={6} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.8} />
+          <text x={0} y={23} textAnchor="middle" fontFamily={FONT_MONO} fontSize={15} fontWeight={800} fill={COLORS.dark}>
+            KANTIN
+          </text>
+          {/* School bell */}
+          <g transform={`translate(68, -42) rotate(${Math.sin(f * 0.25) * 14})`}>
+            <circle cx={0} cy={0} r={16} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
+            <text x={0} y={6} textAnchor="middle" fontSize={16}>🔔</text>
+          </g>
+        </g>
+      )}
     </g>
   );
 };
 
 /**
- * Expressive reaction/accent badge (arrows, smile, cry, shock, warning) placed safely at corners.
+ * Expressive reaction/accent badge using animated Noto Emoji Lottie JSONs (with crisp SVG vectors for arrows & warning).
  */
 export const ReactionBadge: React.FC<{
   type?: ReactionIconType | string;
@@ -569,6 +784,20 @@ export const ReactionBadge: React.FC<{
 
   const badgeBob = Math.sin(f * 0.16) * 4;
   const badgeScale = scale * (1 + Math.sin(f * 0.18) * 0.06);
+  const lottieData = LOTTIE_REACTIONS[t];
+
+  if (lottieData) {
+    return (
+      <g transform={`translate(${x}, ${y + badgeBob}) scale(${badgeScale})`}>
+        <circle cx={0} cy={0} r={36} fill={COLORS.white} stroke={COLORS.ink} strokeWidth={3.8} />
+        <foreignObject x={-30} y={-30} width={60} height={60}>
+          <div style={{ width: 60, height: 60, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Lottie animationData={lottieData} loop style={{ width: 56, height: 56 }} />
+          </div>
+        </foreignObject>
+      </g>
+    );
+  }
 
   return (
     <g transform={`translate(${x}, ${y + badgeBob}) scale(${badgeScale})`}>

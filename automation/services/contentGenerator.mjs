@@ -311,9 +311,9 @@ SOP WAJIB BONGKAR BISNIS v2.1:
    - worthItText / notWorthItText: MAKS 74 karakter
 6. WAJIB ILUSTRASI & IKON RELEVAN DI SETIAP SCENE:
    Pilih nama ilustrasi HANYA dari daftar resmi ini:
-   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl","marketplace","discount_tag","delivery_truck","freelancer","branch_expand","megaphone","camera_studio","credit_card"]
+   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl","marketplace","discount_tag","delivery_truck","freelancer","branch_expand","megaphone","camera_studio","credit_card","tenda_kuliner","tea_booth","coffee_cart","winter_jacket","kids_toys","healthy_bento","photocopy_machine","shoe_care","fried_chicken","school_canteen"]
    Pilih reactionIcon/leftIcon/rightIcon HANYA dari:
-   ["arrow_up","arrow_down","emoji_smile","emoji_cry","emoji_shock","warning","none"]
+   ["arrow_up","arrow_down","emoji_smile","emoji_cry","emoji_shock","warning","fire","money_fly","idea","none"]
 7. Buat TEPAT 7 scene berurutan mengikuti RUMUS BAKU BONGKAR BISNIS:
    - Scene 1 (Hook 0-3s): kind="hook_duel" -> lempar 2 angka kontras (MODAL AWAL di kiri vs OMZET/BULAN di kanan) + pertanyaan "Modal Rp.. doang, omzetnya bisa Rp.. per bulan? Bongkar bisnis [NAMA]!" Wajib isi leftIllustration, leftIcon, rightIllustration, rightIcon.
    - Scene 2 (Modal Awal - 1 Set Doang): kind="business_step", stepBadge="LANGKAH 1 • MODAL 1 SET" -> rinci 1 set paling kecil (barang utama + pendukung = total, harga jual/unit, omzet 1 set/hari) di calcRows (3 baris) + stepFormula + effectText.
@@ -389,9 +389,9 @@ SOP WAJIB NGERTI FINANSIAL v2.1:
    - bars[].label: MAKS 14 karakter, bars[].valueText: MAKS 12 karakter
 5. WAJIB ILUSTRASI & IKON RELEVAN DI SETIAP SCENE (DILARANG POLOSAN!):
    Pilih nama ilustrasi HANYA dari daftar resmi ini:
-   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl","marketplace","discount_tag","delivery_truck","freelancer","branch_expand","megaphone","camera_studio","credit_card"]
+   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl","marketplace","discount_tag","delivery_truck","freelancer","branch_expand","megaphone","camera_studio","credit_card","tenda_kuliner","tea_booth","coffee_cart","winter_jacket","kids_toys","healthy_bento","photocopy_machine","shoe_care","fried_chicken","school_canteen"]
    Pilih reactionIcon/leftIcon/rightIcon HANYA dari:
-   ["arrow_up","arrow_down","emoji_smile","emoji_cry","emoji_shock","warning","none"]
+   ["arrow_up","arrow_down","emoji_smile","emoji_cry","emoji_shock","warning","fire","money_fly","idea","none"]
 6. Buat TEPAT 5 scene berurutan:
    - Scene 1: kind="hook_duel" (wajib isi leftIllustration, leftIcon, rightIllustration, rightIcon sesuai topik!)
    - Scene 2: kind="source_fact" (wajib isi illustration & reactionIcon + sourceHeader & sourceQuote singkat maks 85 karakter)

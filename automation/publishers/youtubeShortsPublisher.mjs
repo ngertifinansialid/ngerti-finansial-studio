@@ -1,6 +1,10 @@
 import { createYouTubeClient } from "../services/googleAuth.mjs";
 import { getDriveVideoStream } from "../services/driveStorage.mjs";
-import { ensureSeriesPlaylistAndAddVideo, postFirstCommentCta } from "../services/youtubeManager.mjs";
+import {
+  buildYouTubeSeoTags,
+  ensureSeriesPlaylistAndAddVideo,
+  postFirstCommentCta,
+} from "../services/youtubeManager.mjs";
 import { log, sleep, withRetry } from "../utils/retry.mjs";
 
 function enforceShortsTag(title) {
@@ -18,10 +22,18 @@ export async function publishToYouTubeShorts({ cfg, driveFileId, coverFileId, to
     return { ok: true, skipped: true, status: "Skipped" };
   }
 
+  const seriesTag = /^bb[-_\s]/i.test(String(topicId || ""))
+    ? "#BongkarBisnis"
+    : /^mm[-_\s]/i.test(String(topicId || ""))
+    ? "#MendingMana"
+    : "#JebakanMarketing";
   const finalTitle = enforceShortsTag(title);
-  const finalDesc = /#shorts\b/i.test(description || "")
-    ? String(description)
-    : `${String(description || finalTitle).trim()}\n\n#Shorts #NgertiFinansial`;
+  const baseDesc = String(description || finalTitle).trim();
+  const extraTagsLine = `${/#shorts\b/i.test(baseDesc) ? "" : "#Shorts "}#NgertiFinansial ${seriesTag} #EdukasiFinansial #BisnisIndonesia #Keuangan`.trim();
+  const finalDesc = /#ngertifinansial/i.test(baseDesc)
+    ? (/#shorts\b/i.test(baseDesc) ? baseDesc : `${baseDesc}\n\n#Shorts`)
+    : `${baseDesc}\n\n${extraTagsLine}`;
+  const seoTags = buildYouTubeSeoTags({ topicId, title: finalTitle, description: finalDesc });
 
   let privacyStatus = draft ? "private" : (cfg.youtube.privacyStatus || "public");
   let publishAtIso = undefined;
@@ -67,7 +79,7 @@ export async function publishToYouTubeShorts({ cfg, driveFileId, coverFileId, to
             categoryId: cfg.youtube.categoryId || "27",
             defaultLanguage: "id",
             defaultAudioLanguage: "id",
-            tags: ["Shorts", "NgertiFinansial", "EdukasiFinansial", "Keuangan"],
+            tags: seoTags,
           },
           status: statusPayload,
         },

@@ -13,7 +13,8 @@
     "auth:google": "node scripts/auth-google-oauth.mjs",
     "auth:tiktok": "node scripts/auth-tiktok-oauth.mjs",
     "analytics:report": "node scripts/analytics-report.mjs",
-    "comments:sync": "node scripts/sync-comments.mjs"
+    "comments:sync": "node scripts/sync-comments.mjs",
+    "yt:optimize": "node scripts/optimize-existing-youtube.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.548",

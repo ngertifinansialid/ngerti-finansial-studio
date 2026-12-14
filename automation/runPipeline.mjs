@@ -13,13 +13,13 @@ import {
   uploadCoverToDrive,
   uploadVideoToDrive,
 } from "./services/driveStorage.mjs";
-import { generateAndRenderEpisode } from "./services/contentGenerator.mjs";
-import { generateAndRenderCover } from "./services/coverGenerator.mjs";
+import { generateAndRenderEpisode, generateContentBlueprint } from "./services/contentGenerator.mjs";
+import { generateAndRenderCover, generateCoverObjectImage } from "./services/coverGenerator.mjs";
 import { publishToYouTubeShorts } from "./publishers/youtubeShortsPublisher.mjs";
 import { publishToInstagramReels } from "./publishers/instagramPublisher.mjs";
 import { publishToFacebookPage } from "./publishers/facebookPublisher.mjs";
 import { publishToTikTok } from "./publishers/tiktokPublisher.mjs";
-import { formatError, log, nowIso } from "./utils/retry.mjs";
+import { formatError, log, nowIso, sanitizeSlug } from "./utils/retry.mjs";
 
 function getCliArg(prefix) {
   const hit = process.argv.find((a) => a.startsWith(`${prefix}=`));
@@ -198,17 +198,36 @@ export async function runPipeline(options = {}) {
 
   let localVideoPath = null;
   let localCoverPath = null;
+  let coverObjAbs = null;
   let driveResult = null;
   let coverDriveResult = null;
   let reviewVideoPath = null;
   let reviewCoverPath = null;
 
   try {
+    const preBlueprint = await generateContentBlueprint(cfg, topicRow);
+    let coverObjectFile = undefined;
+    if (!cfg.dryRun && preBlueprint.coverImagePrompt) {
+      try {
+        const slug = sanitizeSlug(topicRow.topic_id, "ep");
+        coverObjectFile = `auto/${slug}_${Date.now()}_cover_obj.png`;
+        coverObjAbs = path.resolve(process.cwd(), "public", coverObjectFile);
+        await generateCoverObjectImage(cfg, preBlueprint.coverImagePrompt, coverObjAbs);
+      } catch (err) {
+        log("COVER", `Peringatan Gemini Image gagal, pakai fallback aset/ilustrasi: ${err.message}`);
+        coverObjectFile = undefined;
+        coverObjAbs = null;
+      }
+    }
+
     const {
       localVideoPath: renderedPath,
       blueprint,
       serveUrl,
-    } = await generateAndRenderEpisode(cfg, topicRow);
+    } = await generateAndRenderEpisode(cfg, topicRow, {
+      blueprint: preBlueprint,
+      coverObjectFile,
+    });
     localVideoPath = renderedPath;
 
     const { localCoverPath: renderedCoverPath } = await generateAndRenderCover({
@@ -216,6 +235,7 @@ export async function runPipeline(options = {}) {
       topicRow,
       blueprint,
       serveUrl,
+      pregeneratedCoverImgRel: coverObjectFile,
     });
     localCoverPath = renderedCoverPath;
 
@@ -406,6 +426,13 @@ export async function runPipeline(options = {}) {
 
     throw err;
   } finally {
+    if (coverObjAbs && fs.existsSync(coverObjAbs)) {
+      try {
+        fs.unlinkSync(coverObjAbs);
+      } catch {
+        // ignore
+      }
+    }
     for (const p of [localVideoPath, localCoverPath]) {
       if (p && fs.existsSync(p) && cfg.cleanupLocalTemp) {
         try {

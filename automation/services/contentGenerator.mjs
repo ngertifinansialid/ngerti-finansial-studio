@@ -745,8 +745,8 @@ function mixSfxStamp(master, timeSec, amp = 0.34) {
  * Generates VO audio per scene + mandatory Outro CTA VO, stitches + mixes procedural SFX,
  * aligns scene & subtitle frames, and renders final 1080x1920 H.264 MP4.
  */
-export async function generateAndRenderEpisode(cfg, topicRow) {
-  const bp = await generateContentBlueprint(cfg, topicRow);
+export async function generateAndRenderEpisode(cfg, topicRow, options = {}) {
+  const bp = options.blueprint || (await generateContentBlueprint(cfg, topicRow));
   const slug = sanitizeSlug(topicRow.topic_id, "ep");
 
   fs.mkdirSync(cfg.tempDir, { recursive: true });
@@ -895,6 +895,7 @@ export async function generateAndRenderEpisode(cfg, topicRow) {
     hookCoverTop: bp.coverHeadlineTop || bp.caseTitle,
     hookCoverPill: bp.coverHeadlinePill || "",
     hookCoverCallout: bp.coverCallout || "",
+    coverImageFile: options.coverObjectFile || undefined,
     scenes: alignedScenes,
     subtitles,
   };

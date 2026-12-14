@@ -11,6 +11,7 @@ import {
   SubtitleBar,
 } from "../shared/EditorialChrome";
 import { NFOutro, RedStampSvg, SourceCardSvg } from "../shared/EditorialElements";
+import { BongkarBisnisReference, mapAutoEpisodeToReferenceProps } from "./BongkarBisnisReference";
 import {
   IllustrationType,
   ReactionBadge,
@@ -93,6 +94,7 @@ export type AutoEpisodeProps = {
   hookCoverTop?: string;
   hookCoverPill?: string;
   hookCoverCallout?: string;
+  coverImageFile?: string;
 };
 
 export const DEFAULT_AUTO_EPISODE_PROPS: AutoEpisodeProps = {
@@ -1405,11 +1407,16 @@ const RenderAutoScene: React.FC<{
 };
 
 export const AutoEpisode: React.FC<AutoEpisodeProps> = (props) => {
+  if (props.seriesType === "bongkar-bisnis") {
+    return <BongkarBisnisReference {...mapAutoEpisodeToReferenceProps(props)} />;
+  }
+
   const frame = useCurrentFrame();
   const isOutro = frame >= props.outroStartFrame;
 
-  const activeScene =
-    props.scenes.find((s) => frame >= s.start && frame < s.end) || props.scenes[props.scenes.length - 1];
+  const foundIndex = props.scenes.findIndex((s) => frame >= s.start && frame < s.end);
+  const activeSceneIndex = foundIndex >= 0 ? foundIndex : Math.max(0, props.scenes.length - 1);
+  const activeScene = props.scenes[activeSceneIndex];
   const isXray = !isOutro && activeScene?.kind === "xray_calc";
 
   const localFrame = isOutro

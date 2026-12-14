@@ -8,7 +8,7 @@ import { fetchJsonWithRetry, log, sanitizeSlug } from "../utils/retry.mjs";
  * Generates a clean 3D isometric object illustration via Gemini Image API
  * for the center of the @kalbotau-style Cover Thumbnail.
  */
-async function generateCoverObjectImage(cfg, imagePrompt, outAbsPath) {
+export async function generateCoverObjectImage(cfg, imagePrompt, outAbsPath) {
   const model = cfg.gemini.imageModel || "gemini-3.1-flash-image";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
@@ -47,7 +47,7 @@ Style requirements: Clean 3D isometric miniature diorama / editorial cutaway ill
 /**
  * Renders the 1080x1920 PNG Cover Thumbnail using AutoCover Remotion composition.
  */
-export async function generateAndRenderCover({ cfg, topicRow, blueprint, serveUrl }) {
+export async function generateAndRenderCover({ cfg, topicRow, blueprint, serveUrl, pregeneratedCoverImgRel }) {
   const slug = sanitizeSlug(topicRow.topic_id, "ep");
   fs.mkdirSync(cfg.tempDir, { recursive: true });
   const localCoverPath = path.join(cfg.tempDir, `cover_${slug}_${Date.now()}.png`);
@@ -58,10 +58,10 @@ export async function generateAndRenderCover({ cfg, topicRow, blueprint, serveUr
     return { localCoverPath };
   }
 
-  let coverImgRel = undefined;
+  let coverImgRel = pregeneratedCoverImgRel || undefined;
   let coverImgAbs = null;
 
-  if (blueprint.coverImagePrompt) {
+  if (!coverImgRel && blueprint.coverImagePrompt) {
     try {
       coverImgRel = `auto/${slug}_${Date.now()}_cover_obj.png`;
       coverImgAbs = path.resolve(process.cwd(), "public", coverImgRel);

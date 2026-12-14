@@ -7,6 +7,7 @@ import { Jebakan2 } from "./episodes/Jebakan2";
 import { AutoEpisode, DEFAULT_AUTO_EPISODE_PROPS } from "./episodes/AutoEpisode";
 import { AutoCover, DEFAULT_AUTO_COVER_PROPS } from "./episodes/AutoCover";
 import { CoverPosters } from "./episodes/CoverPosters";
+import { BongkarBisnisReference, DEFAULT_BB_REFERENCE_PROPS } from "./episodes/BongkarBisnisReference";
 import { MM1_TOTAL_FRAMES } from "./episodes/mm1/data";
 import { MM3_TOTAL_FRAMES } from "./episodes/mm3/data";
 import { JB2_TOTAL_FRAMES } from "./episodes/jb2/data";
@@ -75,6 +76,15 @@ export const RemotionRoot: React.FC = () => {
         fps={VIDEO.fps}
         width={VIDEO.width}
         height={VIDEO.height}
+      />
+      <Composition
+        id="BongkarBisnisReference"
+        component={BongkarBisnisReference}
+        durationInFrames={DEFAULT_BB_REFERENCE_PROPS.totalFrames}
+        fps={VIDEO.fps}
+        width={VIDEO.width}
+        height={VIDEO.height}
+        defaultProps={DEFAULT_BB_REFERENCE_PROPS}
       />
     </>
   );

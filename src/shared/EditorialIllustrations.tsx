@@ -57,7 +57,23 @@ export type IllustrationType =
   | "photocopy_machine"
   | "shoe_care"
   | "fried_chicken"
-  | "school_canteen";
+  | "school_canteen"
+  | "warung_madura"
+  | "gym_fitness"
+  | "nasgor_cart"
+  | "stock_invest";
+
+const KNOWN_ILLUSTRATIONS = new Set<string>([
+  "house", "bank", "car", "motorcycle", "money_rupiah", "coins",
+  "person_happy", "person_cry", "person_think", "shop", "cart", "coffee",
+  "phone_ads", "warehouse", "influencer", "chart_growth", "gamepad",
+  "washing_machine", "scissors", "tools", "rice_bowl", "marketplace",
+  "discount_tag", "delivery_truck", "freelancer", "branch_expand", "megaphone",
+  "camera_studio", "credit_card", "tenda_kuliner", "tea_booth", "coffee_cart",
+  "winter_jacket", "kids_toys", "healthy_bento", "photocopy_machine",
+  "shoe_care", "fried_chicken", "school_canteen",
+  "warung_madura", "gym_fitness", "nasgor_cart", "stock_invest",
+]);
 
 export type ReactionIconType =
   | "arrow_up"
@@ -97,7 +113,8 @@ export const TopicIllustration: React.FC<{
   const stroke = xray ? COLORS.xrayCyan : COLORS.ink;
   const cardFill = xray ? "rgba(56,189,248,0.14)" : COLORS.white;
   const softFill = xray ? "rgba(14,51,88,0.65)" : "#F1F5F9";
-  const t = String(type || "money_rupiah").toLowerCase();
+  const rawType = String(type || "money_rupiah").toLowerCase();
+  const t = KNOWN_ILLUSTRATIONS.has(rawType) ? rawType : "money_rupiah";
 
   // Living motion primitives (all evaluate cleanly to neutral resting state at f=0)
   const bobY = Math.sin(f * 0.11) * 4.5;
@@ -760,6 +777,133 @@ export const TopicIllustration: React.FC<{
           <g transform={`translate(68, -42) rotate(${Math.sin(f * 0.25) * 14})`}>
             <circle cx={0} cy={0} r={16} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
             <text x={0} y={6} textAnchor="middle" fontSize={16}>🔔</text>
+          </g>
+        </g>
+      )}
+
+      {t === "warung_madura" && (
+        <g>
+          {/* Warung Madura 24 Jam + Etalase Snack + Bensin Eceran */}
+          <rect x={-76} y={-18} width={132} height={78} rx={8} fill={cardFill} stroke={stroke} strokeWidth={3.8} />
+          {/* Striped red-yellow awning */}
+          <path d="M -84 -18 L 64 -18 L 58 2 L -78 2 Z" fill={COLORS.red} stroke={stroke} strokeWidth={3.4} strokeLinejoin="round" />
+          <rect x={-56} y={-16} width={22} height={16} fill={COLORS.yellow} />
+          <rect x={-12} y={-16} width={22} height={16} fill={COLORS.yellow} />
+          <rect x={32} y={-16} width={22} height={16} fill={COLORS.yellow} />
+          {/* Etalase & rak jajan */}
+          <rect x={-64} y={12} width={66} height={38} rx={5} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2.8} />
+          <line x1={-62} y1={28} x2={0} y2={28} stroke={stroke} strokeWidth={2.2} />
+          <circle cx={-50} cy={20} r={5} fill={COLORS.red} />
+          <circle cx={-34} cy={20} r={5} fill={COLORS.yellow} />
+          <circle cx={-18} cy={20} r={5} fill={COLORS.green} />
+          {/* Galon / Sembako stack */}
+          <rect x={12} y={18} width={32} height={32} rx={6} fill={COLORS.navy} stroke={stroke} strokeWidth={2.6} />
+          {/* Rak botol bensin eceran di kanan */}
+          <rect x={60} y={24} width={30} height={36} rx={4} fill={COLORS.wood} stroke={stroke} strokeWidth={2.8} />
+          <rect x={64} y={2} width={9} height={22} rx={3} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.2} />
+          <rect x={76} y={2} width={9} height={22} rx={3} fill={COLORS.green} stroke={stroke} strokeWidth={2.2} />
+          {/* Glowing 24 JAM Sign */}
+          <g transform={`translate(-10, -44) scale(${pulse})`}>
+            <rect x={-48} y={-16} width={96} height={30} rx={8} fill={COLORS.yellow} stroke={stroke} strokeWidth={3.2} />
+            <text x={0} y={4} textAnchor="middle" fontFamily={FONT_MONO} fontSize={14} fontWeight={900} fill={COLORS.dark}>
+              24 JAM
+            </text>
+          </g>
+        </g>
+      )}
+
+      {t === "gym_fitness" && (
+        <g>
+          {/* Floor mat */}
+          <rect x={-92} y={46} width={184} height={14} rx={7} fill={xray ? COLORS.xrayGrid : COLORS.navy} stroke={stroke} strokeWidth={3} />
+          {/* Animated lifting Barbell */}
+          <g transform={`translate(0, ${-8 + Math.sin(f * 0.16) * 7})`}>
+            {/* Bar */}
+            <rect x={-86} y={-5} width={172} height={10} rx={5} fill={COLORS.silver} stroke={stroke} strokeWidth={3} />
+            {/* Left weight plates */}
+            <rect x={-72} y={-34} width={16} height={68} rx={5} fill={COLORS.navy} stroke={stroke} strokeWidth={3.2} />
+            <rect x={-52} y={-26} width={13} height={52} rx={4} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
+            {/* Right weight plates */}
+            <rect x={56} y={-34} width={16} height={68} rx={5} fill={COLORS.navy} stroke={stroke} strokeWidth={3.2} />
+            <rect x={39} y={-26} width={13} height={52} rx={4} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
+          </g>
+          {/* Kettlebell accent */}
+          <g transform={`translate(0, 26) scale(${pulse})`}>
+            <path d="M -10 -12 C -10 -24, 10 -24, 10 -12" fill="none" stroke={stroke} strokeWidth={4} />
+            <circle cx={0} cy={4} r={18} fill={COLORS.red} stroke={stroke} strokeWidth={3.2} />
+            <text x={0} y={9} textAnchor="middle" fontFamily={FONT_MONO} fontSize={11} fontWeight={800} fill={COLORS.white}>
+              20KG
+            </text>
+          </g>
+        </g>
+      )}
+
+      {t === "nasgor_cart" && (
+        <g>
+          {/* Gerobak Nasi Goreng + Kuali Api Menyala */}
+          {/* Gerobak body */}
+          <rect x={-78} y={-10} width={126} height={56} rx={8} fill={COLORS.wood} stroke={stroke} strokeWidth={3.6} />
+          {/* Display kaca depan */}
+          <rect x={-68} y={-44} width={74} height={34} rx={5} fill={COLORS.skyTint} stroke={stroke} strokeWidth={3.2} />
+          <circle cx={-48} cy={-26} r={7} fill={COLORS.white} stroke={stroke} strokeWidth={2} />
+          <circle cx={-32} cy={-26} r={7} fill={COLORS.white} stroke={stroke} strokeWidth={2} />
+          <rect x={-16} y={-36} width={14} height={18} rx={3} fill={COLORS.red} stroke={stroke} strokeWidth={2} />
+          {/* Canopy / Banner NASGOR */}
+          <rect x={-82} y={-62} width={134} height={20} rx={6} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
+          <text x={-15} y={-47} textAnchor="middle" fontFamily={FONT_MONO} fontSize={13} fontWeight={900} fill={COLORS.dark}>
+            NASI GORENG
+          </text>
+          {/* Spoked wheel */}
+          <g transform={`translate(-34, 48) rotate(${wheelAngle})`}>
+            <circle cx={0} cy={0} r={18} fill={COLORS.dark} stroke={stroke} strokeWidth={3} />
+            <circle cx={0} cy={0} r={8} fill={COLORS.silver} />
+            <line x1={-14} y1={0} x2={14} y2={0} stroke={COLORS.white} strokeWidth={2.2} />
+          </g>
+          {/* Wok & glowing stove flame */}
+          <g transform={`translate(64, 6)`}>
+            <path d="M -22 -14 C -20 6, 20 6, 22 -14 Z" fill={COLORS.dark} stroke={stroke} strokeWidth={3} />
+            <path d="M 18 -14 L 32 -24" stroke={stroke} strokeWidth={4} strokeLinecap="round" />
+            <path
+              d={`M -10 -4 Q 0 ${-16 - (f % 6)}, 10 -4`}
+              fill="none"
+              stroke="#F97316"
+              strokeWidth={4}
+              strokeLinecap="round"
+            />
+          </g>
+          {/* Sizzling steam */}
+          <g transform={`translate(64, ${-18 - steamRise * 0.7})`} opacity={steamAlpha}>
+            <path d="M -8 0 Q -12 -10, -4 -16 M 6 0 Q 2 -10, 10 -16" fill="none" stroke={COLORS.red} strokeWidth={3} strokeLinecap="round" />
+          </g>
+        </g>
+      )}
+
+      {t === "stock_invest" && (
+        <g>
+          {/* Candlestick Portfolio Chart + IDX / US$ Ticker */}
+          <rect x={-86} y={-52} width={172} height={110} rx={12} fill={cardFill} stroke={stroke} strokeWidth={3.8} />
+          {/* Header bar */}
+          <rect x={-74} y={-42} width={54} height={20} rx={5} fill={COLORS.navy} />
+          <text x={-47} y={-28} textAnchor="middle" fontFamily={FONT_MONO} fontSize={11} fontWeight={800} fill={COLORS.yellow}>
+            IDX / US
+          </text>
+          {/* Candlesticks */}
+          <line x1={-54} y1={-6} x2={-54} y2={38} stroke={stroke} strokeWidth={2.5} />
+          <rect x={-62} y={8} width={16} height={20} rx={3} fill={COLORS.green} stroke={stroke} strokeWidth={2.2} />
+          <line x1={-22} y1={-12} x2={-22} y2={36} stroke={stroke} strokeWidth={2.5} />
+          <rect x={-30} y={-2} width={16} height={24} rx={3} fill={COLORS.red} stroke={stroke} strokeWidth={2.2} />
+          <line x1={10} y1={-22} x2={10} y2={28} stroke={stroke} strokeWidth={2.5} />
+          <rect x={2} y={-12} width={16} height={28} rx={3} fill={COLORS.green} stroke={stroke} strokeWidth={2.2} />
+          <line x1={42} y1={-34} x2={42} y2={18} stroke={stroke} strokeWidth={2.5} />
+          <rect x={34} y={-24 + Math.sin(f * 0.16) * 4} width={16} height={32} rx={3} fill={COLORS.green} stroke={stroke} strokeWidth={2.2} />
+          {/* Rising gold arrow */}
+          <path d="M -62 34 L -22 14 L 10 2 L 54 -28" fill="none" stroke={COLORS.yellow} strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" />
+          {/* Floating coin */}
+          <g transform={`translate(72, ${-34 + Math.sin(f * 0.18) * 5}) scale(${pulse})`}>
+            <circle cx={0} cy={0} r={18} fill={COLORS.yellow} stroke={stroke} strokeWidth={3} />
+            <text x={0} y={6} textAnchor="middle" fontFamily={FONT_MONO} fontSize={15} fontWeight={900} fill={COLORS.dark}>
+              %
+            </text>
           </g>
         </g>
       )}

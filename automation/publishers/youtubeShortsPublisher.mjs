@@ -1,5 +1,6 @@
 import { createYouTubeClient } from "../services/googleAuth.mjs";
 import { getDriveVideoStream } from "../services/driveStorage.mjs";
+import { ensureSeriesPlaylistAndAddVideo, postFirstCommentCta } from "../services/youtubeManager.mjs";
 import { log, sleep, withRetry } from "../utils/retry.mjs";
 
 function enforceShortsTag(title) {
@@ -12,7 +13,7 @@ function enforceShortsTag(title) {
  * Modular Publisher: YouTube Shorts (YouTube Data API v3 videos.insert)
  * Streams video directly from Google Drive API using OAuth 2.0 auto-refresh token.
  */
-export async function publishToYouTubeShorts({ cfg, driveFileId, coverFileId, title, description, scheduledAt, draft = false }) {
+export async function publishToYouTubeShorts({ cfg, driveFileId, coverFileId, topicId, title, description, scheduledAt, draft = false }) {
   if (!cfg.youtube.enabled) {
     return { ok: true, skipped: true, status: "Skipped" };
   }
@@ -131,6 +132,22 @@ export async function publishToYouTubeShorts({ cfg, driveFileId, coverFileId, ti
       }
     } catch (thumbErr) {
       log("YT", `Peringatan: custom thumbnail YT gagal setelah retry (${thumbErr?.message || thumbErr}).`);
+    }
+  }
+
+  // Auto-assign to Series Playlist (works for public & scheduled videos once `youtube` scope is authorized)
+  try {
+    await ensureSeriesPlaylistAndAddVideo({ cfg, videoId, topicId });
+  } catch (plErr) {
+    log("YT", `Info: skip auto-playlist YT (${plErr?.message || plErr}).`);
+  }
+
+  // Auto First-Comment CTA (only when immediately public, since YouTube disallows comments on private videos)
+  if (privacyStatus === "public") {
+    try {
+      await postFirstCommentCta({ cfg, videoId, topicId });
+    } catch (cmErr) {
+      log("YT", `Info: skip auto-first-comment YT (${cmErr?.message || cmErr}).`);
     }
   }
 

@@ -72,3 +72,7 @@ export function createSheetsClient(cfg) {
 export function createYouTubeClient(cfg) {
   return google.youtube({ version: "v3", auth: createYouTubeOAuthClient(cfg) });
 }
+
+export function createYouTubeAnalyticsClient(cfg) {
+  return google.youtubeAnalytics({ version: "v2", auth: createYouTubeOAuthClient(cfg) });
+}

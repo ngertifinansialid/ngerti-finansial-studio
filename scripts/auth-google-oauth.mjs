@@ -1,6 +1,6 @@
 /**
  * One-time local OAuth 2.0 helper to generate YT_REFRESH_TOKEN
- * covering YouTube Upload + Google Drive + Google Sheets scopes.
+ * covering Full YouTube Creator Studio + Analytics + Comments + Drive + Sheets scopes.
  *
  * Prerequisites:
  *   Set YT_CLIENT_ID and YT_CLIENT_SECRET in .env
@@ -40,7 +40,9 @@ if (!clientId || !clientSecret) {
 
 const oauth2 = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
 const scopes = [
-  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube",
+  "https://www.googleapis.com/auth/youtube.force-ssl",
+  "https://www.googleapis.com/auth/yt-analytics.readonly",
   "https://www.googleapis.com/auth/drive",
   "https://www.googleapis.com/auth/spreadsheets",
 ];
@@ -51,7 +53,7 @@ const authUrl = oauth2.generateAuthUrl({
   scope: scopes,
 });
 
-console.log("\n=== GOOGLE OAUTH 2.0 HELPER (YouTube + Drive + Sheets) ===");
+console.log("\n=== GOOGLE OAUTH 2.0 HELPER (YouTube Full + Analytics + Comments + Drive + Sheets) ===");
 console.log("Buka URL berikut di browser lalu login dengan akun Google channel Anda:\n");
 console.log(authUrl);
 console.log("\nMenunggu callback di http://localhost:3456/oauth2callback ...");

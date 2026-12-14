@@ -78,6 +78,7 @@ async function processScheduledRelease(cfg, topicRow) {
         cfg,
         driveFileId: topicRow.drive_file_id,
         coverFileId,
+        topicId: topicRow.topic_id,
         title: topicRow.title_yt,
         description: topicRow.caption_ig || topicRow.title_yt,
       })
@@ -285,6 +286,7 @@ export async function runPipeline(options = {}) {
         cfg,
         driveFileId: driveResult.fileId,
         coverFileId: coverDriveResult.fileId,
+        topicId: topicRow.topic_id,
         title: blueprint.title_yt,
         description: blueprint.description_yt,
         scheduledAt: !draftMode && isFutureSchedule ? scheduledAt : undefined,

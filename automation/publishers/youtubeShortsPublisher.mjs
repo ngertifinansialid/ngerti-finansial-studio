@@ -86,24 +86,51 @@ export async function publishToYouTubeShorts({ cfg, driveFileId, coverFileId, ti
   const url = `https://youtube.com/shorts/${videoId}`;
   log("YT", `YouTube Shorts berhasil dipublikasikan: ${url}`);
 
-  // Wait briefly for YouTube's initial video processor to settle so it doesn't overwrite thumbnails.set
-  // Note: On YouTube Shorts, custom thumbnails apply to desktop/search/grid; mobile Shorts shelf relies on frame selection.
+  // Apply custom 9:16 cover thumbnail cleanly, retrying transient upload/processing errors
+  // and re-applying after YouTube's async frame picker (~30s later) so auto-frames never overwrite it.
   if (coverFileId) {
-    try {
-      log("YT", `Menunggu 25 detik agar transcoding YouTube stabil sebelum memasang cover ${videoId}...`);
-      await sleep(25000);
-      const { stream: coverStream } = await getDriveVideoStream(cfg, coverFileId);
-      const thumbRes = await youtube.thumbnails.set({
-        videoId,
-        media: {
-          mimeType: "image/png",
-          body: coverStream,
+    const applyCoverThumbnail = async (label) =>
+      withRetry(
+        async () => {
+          const { stream: coverStream } = await getDriveVideoStream(cfg, coverFileId);
+          const thumbRes = await youtube.thumbnails.set({
+            videoId,
+            media: {
+              mimeType: "image/png",
+              body: coverStream,
+            },
+          });
+          return thumbRes?.data?.items?.[0]?.shortsAspectRatio?.url || thumbRes?.data?.items?.[0]?.default?.url || "";
         },
-      });
-      const thumbUrl = thumbRes?.data?.items?.[0]?.default?.url || "";
-      log("YT", `Custom cover thumbnail berhasil dipasang ke video ${videoId}${thumbUrl ? ` (${thumbUrl})` : ""}.`);
+        { label, maxAttempts: 4, baseDelayMs: 10000 }
+      );
+
+    try {
+      log("YT", `Menunggu 35 detik agar transcoding awal YouTube stabil sebelum memasang cover ${videoId}...`);
+      await sleep(35000);
+      const thumbUrl = await applyCoverThumbnail(`YouTube thumbnails.set (pass 1) ${videoId}`);
+      log("YT", `Custom cover thumbnail pass 1 dipasang ke ${videoId}${thumbUrl ? ` (${thumbUrl})` : ""}.`);
+
+      // Wait another 35s and verify/re-apply so YouTube's background storyboard generator doesn't overwrite it
+      await sleep(35000);
+      let needsReapply = true;
+      if (privacyStatus === "public") {
+        try {
+          const cdnCheck = await fetch(`https://i.ytimg.com/vi/${videoId}/sardefault.jpg`, { method: "HEAD" });
+          if (cdnCheck.ok) {
+            needsReapply = false;
+            log("YT", `Verifikasi CDN sardefault.jpg OK untuk ${videoId}.`);
+          }
+        } catch {
+          needsReapply = true;
+        }
+      }
+      if (needsReapply) {
+        await applyCoverThumbnail(`YouTube thumbnails.set (pass 2) ${videoId}`);
+        log("YT", `Custom cover thumbnail pass 2 dikunci ke ${videoId}.`);
+      }
     } catch (thumbErr) {
-      log("YT", `Info: skip custom thumbnail YT (${thumbErr?.message || thumbErr}).`);
+      log("YT", `Peringatan: custom thumbnail YT gagal setelah retry (${thumbErr?.message || thumbErr}).`);
     }
   }
 

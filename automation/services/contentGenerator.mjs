@@ -309,9 +309,14 @@ SOP WAJIB BONGKAR BISNIS v2.1:
    - calcRows[].label: MAKS 24 karakter, calcRows[].value: MAKS 14 karakter
    - bepValue: MAKS 16 karakter, bepFormula: MAKS 46 karakter
    - worthItText / notWorthItText: MAKS 74 karakter
-6. WAJIB ILUSTRASI & IKON RELEVAN DI SETIAP SCENE:
+6. WAJIB ILUSTRASI & IKON KONTEKSTUAL PER SCENE (SESUAI NARASI VO!):
    Pilih nama ilustrasi HANYA dari daftar resmi ini:
-   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl","marketplace","discount_tag","delivery_truck","freelancer","branch_expand","megaphone","camera_studio","credit_card","tenda_kuliner","tea_booth","coffee_cart","winter_jacket","kids_toys","healthy_bento","photocopy_machine","shoe_care","fried_chicken","school_canteen","warung_madura","gym_fitness","nasgor_cart","stock_invest"]
+   ["house","bank","car","motorcycle","money_rupiah","coins","person_happy","person_cry","person_think","shop","cart","coffee","phone_ads","warehouse","influencer","chart_growth","gamepad","washing_machine","scissors","tools","rice_bowl","marketplace","discount_tag","delivery_truck","freelancer","branch_expand","megaphone","camera_studio","credit_card","tenda_kuliner","tea_booth","coffee_cart","winter_jacket","kids_toys","healthy_bento","photocopy_machine","shoe_care","fried_chicken","school_canteen","warung_madura","gym_fitness","nasgor_cart","stock_invest","inventory_boxes","expense_breakdown","location_pin","bep_calendar","laundry_steamer","ac_comfort","delivery_courier"]
+   ATURAN KONTEKSTUAL: Setiap scene (Scene 1 s/d 7) WAJIB memakai ilustrasi yang cocok dengan narasi voText yang sedang dibacakan di scene itu (jangan sama semua & jangan pakai koin/timbangan/jam pasir kalau tidak relevan!):
+   - Scene 3 (Masalah #1): stok kurang -> "inventory_boxes" / "warehouse"; sepi -> "megaphone"; order online/iklan -> "phone_ads" / "marketplace"; kurir -> "delivery_courier"; dapur -> "rice_bowl"; buka cabang -> "branch_expand".
+   - Scene 4 (Masalah #2): bau/cuci/steril -> "laundry_steamer" / "washing_machine"; panas/gerah/kursi -> "ac_comfort"; antrean bayar/QRIS -> "credit_card"; maintenance/servis -> "tools"; telat antar -> "delivery_courier".
+   - Scene 6 (X-Ray Biaya): rincian listrik/gaji/sewa/servis -> "expense_breakdown" / "tools" / "credit_card" / "delivery_courier" / "laundry_steamer".
+   - Scene 7 (BEP & Verdict): syarat lokasi ramai/kampus/bandara -> "location_pin"; hitungan balik modal bulan -> "bep_calendar".
    Pilih reactionIcon/leftIcon/rightIcon HANYA dari:
    ["arrow_up","arrow_down","emoji_smile","emoji_cry","emoji_shock","warning","fire","money_fly","idea","none"]
 7. Buat TEPAT 7 scene berurutan mengikuti RUMUS BAKU BONGKAR BISNIS:

@@ -77,6 +77,8 @@ export type AutoSceneBlueprint = {
   bepFormula?: string;
   worthItText?: string;
   notWorthItText?: string;
+  voText?: string;
+  subtitleText?: string;
 };
 
 export type AutoEpisodeProps = {

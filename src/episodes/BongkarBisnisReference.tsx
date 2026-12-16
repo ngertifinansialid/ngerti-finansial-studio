@@ -9,7 +9,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { NFLogoBadge, SignatureBGM } from "../shared/EditorialChrome";
-import { TopicIllustration } from "../shared/EditorialIllustrations";
+import { ReactionBadge, TopicIllustration } from "../shared/EditorialIllustrations";
 import { StudioCutoutImg } from "../shared/StudioCutoutImg";
 import { COLORS, FONT_MONO, FONT_SANS } from "../shared/theme";
 import type { AutoEpisodeProps, AutoSceneBlueprint } from "./AutoEpisode";
@@ -40,6 +40,7 @@ export type ReferenceShot = {
   prop: "winter_jacket" | "gear_set" | "chained_crate" | "steam_dryer" | "twist_split" | "coins_ledger" | "monolith_bep" | "end_brand";
   imageFile?: string;
   fallbackIllustration?: string;
+  reactionIcon?: string;
   splitMeta?: { leftTitle: string; leftValue: string; rightTitle: string; rightValue: string };
   bepText?: string;
   lines: PhraseLine[];
@@ -369,6 +370,138 @@ function resolveCurated3dProp(caseTitle = "", illustration = ""): string {
   return "ref_props/stamp_coins.jpg";
 }
 
+const DOMAIN_3D_PROP_SET = new Set([
+  "laundry_steamer",
+  "ac_comfort",
+  "delivery_courier",
+]);
+
+/**
+ * Picks a contextual 3D prop OR animated editorial illustration matching the exact narrative
+ * being spoken in Beats 2, 3, 4, 6, and 7 — eliminating repetitive template props.
+ */
+function resolveNarrativeVisual(
+  sc: AutoSceneBlueprint | undefined,
+  beatRole: "modal" | "problem1" | "problem2" | "xray" | "bep",
+  heroPropFile: string
+): { imageFile?: string; fallbackIllustration: string; reactionIcon: string } {
+  const explicitIll = String(sc?.illustration || "").toLowerCase().trim();
+  const reactionIcon = String(sc?.reactionIcon || "none");
+  const rowsText = (sc?.calcRows || []).map((r) => `${r.label} ${r.value}`).join(" ");
+  const hay = [
+    explicitIll,
+    sc?.headline,
+    sc?.highlightBox,
+    sc?.effectText,
+    sc?.bottomBanner,
+    sc?.worthItText,
+    sc?.notWorthItText,
+    sc?.voText,
+    rowsText,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  if (beatRole === "modal") {
+    return {
+      imageFile: heroPropFile,
+      fallbackIllustration: explicitIll || "shop",
+      reactionIcon,
+    };
+  }
+
+  // Beat 7 (BEP & Verdict): determine location-strategy vs ROI-calendar before operational prop keywords
+  if (beatRole === "bep") {
+    if (
+      explicitIll === "location_pin" ||
+      /\b(lokasi|dekat|kampus|bandara|travel|sekolah|kantoran|strategis|ramai|pinggir jalan|perumahan|kosan|tempat sendiri)\b/.test(hay)
+    ) {
+      return { fallbackIllustration: "location_pin", reactionIcon };
+    }
+    return { fallbackIllustration: "bep_calendar", reactionIcon };
+  }
+
+  // Beat 6 (X-Ray Biaya Tersembunyi): itemized utilities/expenses by default, unless explicitly focused on courier/laundry/AC
+  if (beatRole === "xray") {
+    if (DOMAIN_3D_PROP_SET.has(explicitIll)) {
+      return { imageFile: `ref_props/${explicitIll}.jpg`, fallbackIllustration: explicitIll, reactionIcon };
+    }
+    if (
+      /\b(qris|admin fee|marketplace|potongan aplikasi|payment gateway)\b/.test(hay) &&
+      !/\b(listrik|sewa|gaji|hpp|bahan)\b/.test(hay)
+    ) {
+      return { fallbackIllustration: "credit_card", reactionIcon };
+    }
+    return { fallbackIllustration: "expense_breakdown", reactionIcon };
+  }
+
+  // Direct domain 3D props unlocked by Beat 3 / Beat 4 narrative or explicit Gemini illustration choice
+  if (
+    explicitIll === "laundry_steamer" ||
+    explicitIll === "washing_machine" ||
+    /\b(dry\s*clean|laundry|steril|higienis|bau|lembab|lembap|cuci|sabun|jamur|setrika|kotor)\b/.test(hay)
+  ) {
+    return { imageFile: "ref_props/laundry_steamer.jpg", fallbackIllustration: "laundry_steamer", reactionIcon };
+  }
+  if (
+    explicitIll === "ac_comfort" ||
+    /\b(panas|gerah|kipas|\bac\b|dinginin|adem|kursi|sofa|ruang tunggu|kenyamanan|nyaman|betah)\b/.test(hay)
+  ) {
+    return { imageFile: "ref_props/ac_comfort.jpg", fallbackIllustration: "ac_comfort", reactionIcon };
+  }
+  if (
+    explicitIll === "delivery_courier" ||
+    explicitIll === "delivery_truck" ||
+    /\b(kurir|antar|ojol|ongkir|pengiriman|terlambat|telat kirim|thermal|ekspedisi|driver|delivery)\b/.test(hay)
+  ) {
+    return { imageFile: "ref_props/delivery_courier.jpg", fallbackIllustration: "delivery_courier", reactionIcon };
+  }
+
+  if (beatRole === "problem1") {
+    if (/\b(stok|size|ukuran|habis|gudang|kardus|rak|inventori|inventory)\b/.test(hay)) {
+      return { fallbackIllustration: explicitIll === "warehouse" ? "warehouse" : "inventory_boxes", reactionIcon };
+    }
+    if (/\b(sepi|promosi|marketing|promo|diskon|sepi pembeli)\b/.test(hay)) {
+      return { fallbackIllustration: "megaphone", reactionIcon };
+    }
+    if (/\b(iklan|ads|marketplace|shopee|tiktok|admin|chat|order|aplikasi|top\s*up|server)\b/.test(hay)) {
+      return { fallbackIllustration: "phone_ads", reactionIcon };
+    }
+    if (/\b(cabang|ruko|outlet|sempit|tempat|meja)\b/.test(hay)) {
+      return { fallbackIllustration: "branch_expand", reactionIcon };
+    }
+    if (/\b(dapur|masak|lauk|menu|porsi|kompor|bahan)\b/.test(hay)) {
+      return { fallbackIllustration: "rice_bowl", reactionIcon };
+    }
+    if (explicitIll && explicitIll !== "coins" && explicitIll !== "money_rupiah") {
+      return { fallbackIllustration: explicitIll, reactionIcon };
+    }
+    return { fallbackIllustration: "inventory_boxes", reactionIcon };
+  }
+
+  // Beat 4 (problem2)
+  if (/\b(kasir|qris|bayar|rekap|pembayaran|antre bayar|sistem)\b/.test(hay)) {
+    return { fallbackIllustration: "credit_card", reactionIcon };
+  }
+  if (/\b(servis|service|rusak|maintenance|perawatan|drum|toner|sparepart)\b/.test(hay)) {
+    return { fallbackIllustration: "tools", reactionIcon };
+  }
+  if (/\b(kopi|minum|cafe|teh)\b/.test(hay)) {
+    return { fallbackIllustration: "coffee", reactionIcon };
+  }
+  if (/\b(makan|rasa|porsi|menu|bento|basi|hangat)\b/.test(hay)) {
+    return { fallbackIllustration: "rice_bowl", reactionIcon };
+  }
+  if (/\b(nunggu lama|antre lama|lambat|jam operasional|durasi)\b/.test(hay)) {
+    return { imageFile: "ref_props/hourglass.jpg", fallbackIllustration: "person_think", reactionIcon };
+  }
+  if (explicitIll && explicitIll !== "coins") {
+    return { fallbackIllustration: explicitIll, reactionIcon };
+  }
+  return { fallbackIllustration: "tools", reactionIcon };
+}
+
 function makeLineFromText(
   prefix: string | undefined,
   highlight: string | undefined,
@@ -435,6 +568,7 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
     const d1 = dur(s1);
     const r0 = s1.calcRows?.[0];
     const r2 = s1.calcRows?.[2] || s1.calcRows?.[1];
+    const v1 = resolveNarrativeVisual(s1, "modal", heroPropFile);
     shots.push({
       id: "beat2_modal1set",
       start: s1.start,
@@ -447,8 +581,9 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       watermark: sanitizeMark(s1.highlightBox || r0?.value || "MODAL 1 SET"),
       watermarkMode: "blurred_bottom",
       prop: "gear_set",
-      imageFile: heroPropFile,
-      fallbackIllustration: s1.illustration || s0?.leftIllustration || "shop",
+      imageFile: v1.imageFile,
+      fallbackIllustration: v1.fallbackIllustration,
+      reactionIcon: v1.reactionIcon,
       lines: [
         makeLineFromText(r0?.label || s1.headline, s1.highlightBox || r0?.value || "", "navy", 4),
         makeLineFromText(r2?.label || "OMZET", r2?.value || s1.effectText || "", "gold", Math.round(d1 * 0.32)),
@@ -457,12 +592,13 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
     });
   }
 
-  // SHOT 3: Masalah #1 (Dark Void + Chained Crate 3D Cutout)
+  // SHOT 3: Masalah #1 (Dark Void + Contextual Visual Matching Narrative)
   const s2 = s(2);
   if (s2) {
     const d2 = dur(s2);
     const r0 = s2.calcRows?.[0];
     const r1 = s2.calcRows?.[1];
+    const v2 = resolveNarrativeVisual(s2, "problem1", heroPropFile);
     shots.push({
       id: "beat3_masalah1",
       start: s2.start,
@@ -474,7 +610,9 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       watermark: sanitizeMark(s2.highlightBox || s2.headline),
       watermarkMode: "marquee",
       prop: "chained_crate",
-      imageFile: "ref_props/chained_crate.jpg",
+      imageFile: v2.imageFile,
+      fallbackIllustration: v2.fallbackIllustration,
+      reactionIcon: v2.reactionIcon,
       lines: [
         makeLineFromText("MASALAH #1,", s2.headline, "red", 4),
         makeLineFromText(r0?.label || "", r0?.value || s2.highlightBox || "", "white", Math.round(d2 * 0.3)),
@@ -483,12 +621,13 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
     });
   }
 
-  // SHOT 4: Masalah #2 (Dark Void + Hourglass 3D Cutout)
+  // SHOT 4: Masalah #2 (Dark Void + Contextual Upgrade / Care Visual)
   const s3 = s(3);
   if (s3) {
     const d3 = dur(s3);
     const r0 = s3.calcRows?.[0];
     const r1 = s3.calcRows?.[1];
+    const v3 = resolveNarrativeVisual(s3, "problem2", heroPropFile);
     shots.push({
       id: "beat4_masalah2",
       start: s3.start,
@@ -500,7 +639,9 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       watermark: sanitizeMark(s3.highlightBox || "UPGRADE"),
       watermarkMode: "marquee",
       prop: "steam_dryer",
-      imageFile: "ref_props/hourglass.jpg",
+      imageFile: v3.imageFile,
+      fallbackIllustration: v3.fallbackIllustration,
+      reactionIcon: v3.reactionIcon,
       lines: [
         makeLineFromText("MASALAH #2,", s3.headline, "red", 4),
         makeLineFromText(r0?.label || "", r1?.value || s3.highlightBox || "", "gold", Math.round(d3 * 0.32)),
@@ -541,12 +682,13 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
     });
   }
 
-  // SHOT 6: [X-RAY] Biaya Tersembunyi (Dark Void + Stamp & Coins 3D Cutout)
+  // SHOT 6: [X-RAY] Biaya Tersembunyi (Dark Void + Contextual Expense Visual)
   const s5 = s(5);
   if (s5) {
     const d5 = dur(s5);
     const rows = s5.calcRows || [];
     const costSummary = rows.map((r) => r.value).filter(Boolean).slice(0, 2).join(" • ");
+    const v5 = resolveNarrativeVisual(s5, "xray", heroPropFile);
     shots.push({
       id: "beat6_xray",
       start: s5.start,
@@ -558,7 +700,9 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       watermark: sanitizeMark(s5.calcResultValue || "UNTUNG BERSIH"),
       watermarkMode: "marquee",
       prop: "coins_ledger",
-      imageFile: "ref_props/stamp_coins.jpg",
+      imageFile: v5.imageFile,
+      fallbackIllustration: v5.fallbackIllustration,
+      reactionIcon: v5.reactionIcon,
       lines: [
         makeLineFromText("AWAS!", s5.headline, "white", 4),
         makeLineFromText(rows[0]?.label || "POTONGAN BIAYA:", costSummary || rows[0]?.value || "-BIAYA", "red", Math.round(d5 * 0.32)),
@@ -567,12 +711,13 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
     });
   }
 
-  // SHOT 7: BEP + Verdict 2 Sisi (Light Monolith Pedestal + Balance Scale 3D Cutout)
+  // SHOT 7: BEP + Verdict 2 Sisi (Light Monolith Pedestal + Contextual BEP/Location Visual)
   const s6 = s(6);
   if (s6) {
     const d6 = dur(s6);
     const cleanWorth = stripSubtitleTokens(s6.worthItText || "").replace(/^(gak\s+)?worth\s+it\s*(kalau)?[:\s-]*/i, "").trim();
     const cleanNotWorth = stripSubtitleTokens(s6.notWorthItText || "").replace(/^(gak|tidak|nggak)\s+worth\s+it\s*(kalau)?[:\s-]*/i, "").trim();
+    const v6 = resolveNarrativeVisual(s6, "bep", heroPropFile);
     shots.push({
       id: "beat7_bep_verdict",
       start: s6.start,
@@ -585,7 +730,9 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       watermark: sanitizeMark(s6.bepValue || "BEP"),
       watermarkMode: "blurred_bottom",
       prop: "monolith_bep",
-      imageFile: "ref_props/balance_scale.jpg",
+      imageFile: v6.imageFile,
+      fallbackIllustration: v6.fallbackIllustration,
+      reactionIcon: v6.reactionIcon,
       bepText: sanitizeMark(s6.bepValue || "BEP"),
       lines: [
         makeLineFromText("ESTIMASI BEP", s6.bepValue || s6.highlightBox || "", "gold", 4, 48),
@@ -782,28 +929,29 @@ const ReferenceHeroProp: React.FC<{
   if (shot.prop === "monolith_bep") {
     return (
       <g>
-        <circle cx={0} cy={-165} r={190} fill="rgba(255,214,0,0.16)" />
-        <g transform={`translate(0, ${-215 + floatY * 0.5})`}>
-          <rect x={-16} y={-95} width={32} height={20} rx={4} fill={COLORS.navy} />
-          <circle cx={0} cy={0} r={76} fill={COLORS.white} stroke={COLORS.navy} strokeWidth={10} />
-          <circle cx={0} cy={0} r={60} fill="#FFFDF2" stroke={COLORS.yellow} strokeWidth={4} />
-          <text x={0} y={-6} textAnchor="middle" fontFamily={FONT_MONO} fontSize={22} fontWeight={900} fill={COLORS.navy}>
-            {shot.bepText || "BEP"}
-          </text>
-          <text x={0} y={24} textAnchor="middle" fontFamily={FONT_MONO} fontSize={13} fontWeight={800} fill={COLORS.green}>
-            BALIK MODAL
-          </text>
-        </g>
-        <g transform="translate(0, -30)">
-          <circle cx={0} cy={-62} r={24} fill="#0B0F17" />
-          <path d="M -36 30 C -36 -18, 36 -18, 36 30 L 28 30 L 24 0 L 18 30 L -18 30 L -24 0 L -28 30 Z" fill="#0B0F17" />
-        </g>
+        <circle cx={0} cy={-175} r={195} fill="rgba(255,214,0,0.16)" />
+        <TopicIllustration type={shot.fallbackIllustration || "bep_calendar"} x={0} y={-175} scale={2.15} />
+        {shot.reactionIcon && shot.reactionIcon !== "none" && (
+          <ReactionBadge type={shot.reactionIcon} x={155} y={-285} scale={0.95} />
+        )}
       </g>
     );
   }
 
-  // Rich editorial vector illustration fallback if imageFile failed
-  return <TopicIllustration type={shot.fallbackIllustration || "shop"} x={0} y={0} scale={1.85} />;
+  // Rich editorial vector illustration fallback when no 3D cutout JPG is needed
+  const isDark = shot.mode === "dark_void";
+  const vecScale = isDark ? 2.45 : shot.mode === "light_square" ? 1.85 : 2.1;
+  return (
+    <g>
+      {isDark && (
+        <circle cx={0} cy={0} r={225} fill="rgba(56,189,248,0.10)" stroke="rgba(56,189,248,0.28)" strokeWidth={2} strokeDasharray="10 10" />
+      )}
+      <TopicIllustration type={shot.fallbackIllustration || "shop"} x={0} y={0} scale={vecScale} xray={isDark} />
+      {shot.reactionIcon && shot.reactionIcon !== "none" && (
+        <ReactionBadge type={shot.reactionIcon} x={175} y={-135} scale={1.0} />
+      )}
+    </g>
+  );
 };
 
 export const BongkarBisnisReference: React.FC<BongkarBisnisReferenceProps> = (props) => {

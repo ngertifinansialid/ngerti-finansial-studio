@@ -61,7 +61,14 @@ export type IllustrationType =
   | "warung_madura"
   | "gym_fitness"
   | "nasgor_cart"
-  | "stock_invest";
+  | "stock_invest"
+  | "inventory_boxes"
+  | "expense_breakdown"
+  | "location_pin"
+  | "bep_calendar"
+  | "laundry_steamer"
+  | "ac_comfort"
+  | "delivery_courier";
 
 const KNOWN_ILLUSTRATIONS = new Set<string>([
   "house", "bank", "car", "motorcycle", "money_rupiah", "coins",
@@ -73,6 +80,8 @@ const KNOWN_ILLUSTRATIONS = new Set<string>([
   "winter_jacket", "kids_toys", "healthy_bento", "photocopy_machine",
   "shoe_care", "fried_chicken", "school_canteen",
   "warung_madura", "gym_fitness", "nasgor_cart", "stock_invest",
+  "inventory_boxes", "expense_breakdown", "location_pin", "bep_calendar",
+  "laundry_steamer", "ac_comfort", "delivery_courier",
 ]);
 
 export type ReactionIconType =
@@ -905,6 +914,144 @@ export const TopicIllustration: React.FC<{
               %
             </text>
           </g>
+        </g>
+      )}
+
+      {(t === "inventory_boxes") && (
+        <g>
+          {/* Steel shelf frame */}
+          <rect x={-86} y={48} width={172} height={12} rx={4} fill={COLORS.navy} stroke={stroke} strokeWidth={3} />
+          {/* Bottom left box */}
+          <rect x={-72} y={-2} width={64} height={50} rx={6} fill="#D97706" stroke={stroke} strokeWidth={3.2} />
+          <line x1={-72} y1={14} x2={-8} y2={14} stroke={stroke} strokeWidth={2.4} />
+          <rect x={-48} y={4} width={16} height={18} rx={2} fill={COLORS.yellow} />
+          {/* Bottom right box */}
+          <rect x={4} y={-8} width={68} height={56} rx={6} fill="#F59E0B" stroke={stroke} strokeWidth={3.2} />
+          <line x1={4} y1={10} x2={72} y2={10} stroke={stroke} strokeWidth={2.4} />
+          <rect x={28} y={-2} width={18} height={20} rx={2} fill={COLORS.white} opacity={0.85} />
+          {/* Top stacked box */}
+          <g transform={`translate(-14, ${-50 + Math.sin(f * 0.14) * 3})`}>
+            <rect x={-32} y={0} width={64} height={44} rx={6} fill="#FBBF24" stroke={stroke} strokeWidth={3.2} />
+            <rect x={-8} y={0} width={16} height={16} rx={2} fill={COLORS.navy} />
+          </g>
+          {/* Red alert badge */}
+          <g transform={`translate(64, ${-36 + Math.sin(f * 0.2) * 4}) scale(${pulse})`}>
+            <circle cx={0} cy={0} r={22} fill={COLORS.red} stroke={stroke} strokeWidth={3.2} />
+            <text x={0} y={8} textAnchor="middle" fontFamily={FONT_SANS} fontSize={26} fontWeight={900} fill={COLORS.white}>
+              !
+            </text>
+          </g>
+        </g>
+      )}
+
+      {(t === "expense_breakdown") && (
+        <g>
+          {/* Itemized Paper Receipt */}
+          <path
+            d="M -68 -62 L 42 -62 L 42 58 L 28 48 L 14 58 L 0 48 L -14 58 L -28 48 L -42 58 L -55 48 L -68 58 Z"
+            fill={cardFill}
+            stroke={stroke}
+            strokeWidth={3.5}
+            strokeLinejoin="round"
+          />
+          <rect x={-52} y={-44} width={76} height={10} rx={4} fill={xray ? COLORS.xrayCyan : COLORS.navy} opacity={0.85} />
+          <rect x={-52} y={-24} width={48} height={8} rx={3} fill={COLORS.red} />
+          <rect x={4} y={-24} width={22} height={8} rx={3} fill={COLORS.yellow} />
+          <rect x={-52} y={-6} width={56} height={8} rx={3} fill={COLORS.red} />
+          <rect x={-52} y={12} width={42} height={8} rx={3} fill={COLORS.red} />
+          <line x1={-52} y1={30} x2={26} y2={30} stroke={stroke} strokeWidth={2.5} strokeDasharray="4 4" />
+          {/* Electric utility meter bolt + downward cut badge */}
+          <g transform={`translate(56, ${-24 + Math.sin(f * 0.16) * 4}) scale(${pulse})`}>
+            <circle cx={0} cy={0} r={24} fill={COLORS.yellow} stroke={stroke} strokeWidth={3.2} />
+            <polygon points="3,-14 -9,2 0,2 -4,14 10,-2 1,-2" fill={COLORS.navy} />
+          </g>
+          <g transform={`translate(56, ${32 + Math.cos(f * 0.16) * 4})`}>
+            <rect x={-26} y={-14} width={52} height={28} rx={8} fill={COLORS.red} stroke={stroke} strokeWidth={3} />
+            <text x={0} y={5} textAnchor="middle" fontFamily={FONT_MONO} fontSize={14} fontWeight={900} fill={COLORS.white}>
+              -BIAYA
+            </text>
+          </g>
+        </g>
+      )}
+
+      {(t === "location_pin") && (
+        <g>
+          {/* Base city intersection slab */}
+          <rect x={-88} y={36} width={176} height={24} rx={8} fill={COLORS.navy} stroke={stroke} strokeWidth={3.2} />
+          {/* Storefront */}
+          <rect x={-54} y={-6} width={108} height={46} rx={6} fill={cardFill} stroke={stroke} strokeWidth={3.2} />
+          <polygon points="-62,-4 62,-4 54,-22 -54,-22" fill={COLORS.red} stroke={stroke} strokeWidth={3} />
+          <rect x={-38} y={6} width={34} height={22} rx={4} fill={COLORS.skyTint} stroke={stroke} strokeWidth={2.4} />
+          <rect x={8} y={8} width={28} height={32} rx={3} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.4} />
+          {/* Animated GPS Pin */}
+          <g transform={`translate(0, ${-44 + Math.sin(f * 0.16) * 6}) scale(${pulse})`}>
+            <path
+              d="M 0 -32 C -20 -32, -30 -16, -24 2 C -18 18, 0 34, 0 34 C 0 34, 18 18, 24 2 C 30 -16, 20 -32, 0 -32 Z"
+              fill={COLORS.yellow}
+              stroke={stroke}
+              strokeWidth={3.5}
+            />
+            <circle cx={0} cy={-8} r={10} fill={COLORS.navy} />
+          </g>
+        </g>
+      )}
+
+      {(t === "bep_calendar") && (
+        <g>
+          {/* Desk Calendar */}
+          <rect x={-72} y={-40} width={114} height={96} rx={12} fill={cardFill} stroke={stroke} strokeWidth={3.8} />
+          <rect x={-72} y={-40} width={114} height={28} rx={10} fill={COLORS.navy} stroke={stroke} strokeWidth={3.5} />
+          {/* Spiral rings */}
+          {[-42, -15, 12].map((rx) => (
+            <rect key={rx} x={rx} y={-50} width={10} height={18} rx={5} fill={COLORS.yellow} stroke={stroke} strokeWidth={2.4} />
+          ))}
+          <text x={-15} y={14} textAnchor="middle" fontFamily={FONT_MONO} fontSize={26} fontWeight={900} fill={xray ? COLORS.white : COLORS.navy}>
+            BEP
+          </text>
+          <rect x={-52} y={28} width={74} height={12} rx={4} fill={COLORS.green} />
+          {/* Rising Profit Checkmark Medallion */}
+          <g transform={`translate(56, ${6 + Math.sin(f * 0.16) * 5}) scale(${pulse})`}>
+            <circle cx={0} cy={0} r={28} fill={COLORS.green} stroke={stroke} strokeWidth={3.5} />
+            <path d="M -11 2 L -3 10 L 13 -9" fill="none" stroke={COLORS.white} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        </g>
+      )}
+
+      {(t === "laundry_steamer") && (
+        <g>
+          <rect x={-48} y={-34} width={96} height={88} rx={12} fill={cardFill} stroke={stroke} strokeWidth={3.8} />
+          <circle cx={0} cy={14} r={28} fill={COLORS.skyTint} stroke={stroke} strokeWidth={3.2} />
+          <path d="M -22 14 Q -10 2, 0 14 T 22 14" fill="none" stroke={COLORS.navy} strokeWidth={4} />
+          <g transform={`translate(0, ${-50 - steamRise * 0.5})`} opacity={steamAlpha}>
+            <path d="M -18 0 Q -24 -10, -14 -16 M 0 0 Q -6 -10, 4 -16 M 18 0 Q 12 -10, 22 -16" fill="none" stroke={COLORS.xrayCyan} strokeWidth={3.5} strokeLinecap="round" />
+          </g>
+        </g>
+      )}
+
+      {(t === "ac_comfort") && (
+        <g>
+          {/* Split AC Unit */}
+          <rect x={-76} y={-62} width={152} height={40} rx={10} fill={COLORS.navy} stroke={stroke} strokeWidth={3.5} />
+          <rect x={-58} y={-34} width={116} height={8} rx={4} fill={COLORS.skyTint} />
+          {/* Cool airflow */}
+          <g opacity={0.85} transform={`translate(0, ${waveShift * 0.4})`}>
+            <path d="M -38 -16 Q -44 0, -34 10 M 0 -16 Q -6 0, 4 10 M 38 -16 Q 32 0, 42 10" fill="none" stroke={COLORS.xrayCyan} strokeWidth={3.5} strokeLinecap="round" />
+          </g>
+          {/* Cozy Lounge Chair */}
+          <rect x={-46} y={14} width={92} height={42} rx={12} fill={COLORS.yellow} stroke={stroke} strokeWidth={3.5} />
+          <rect x={-56} y={26} width={18} height={32} rx={6} fill={COLORS.navy} stroke={stroke} strokeWidth={3} />
+          <rect x={38} y={26} width={18} height={32} rx={6} fill={COLORS.navy} stroke={stroke} strokeWidth={3} />
+        </g>
+      )}
+
+      {(t === "delivery_courier") && (
+        <g>
+          <rect x={-64} y={-32} width={74} height={54} rx={8} fill={COLORS.yellow} stroke={stroke} strokeWidth={3.5} />
+          <path d="M 10 -12 L 58 -12 L 76 14 L 76 34 L -64 34 L -64 22 L 10 22 Z" fill={COLORS.navy} stroke={stroke} strokeWidth={3.5} />
+          <circle cx={-38} cy={38} r={18} fill={COLORS.dark} stroke={stroke} strokeWidth={3.2} />
+          <circle cx={-38} cy={38} r={8} fill={COLORS.silver} />
+          <circle cx={48} cy={38} r={18} fill={COLORS.dark} stroke={stroke} strokeWidth={3.2} />
+          <circle cx={48} cy={38} r={8} fill={COLORS.silver} />
         </g>
       )}
     </g>

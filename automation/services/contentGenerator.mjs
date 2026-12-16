@@ -597,11 +597,16 @@ async function synthesizeTtsWithFallback(cfg, text) {
               {
                 type: "user_input",
                 content: [
-                  {
-                    type: "text",
-                    text,
-                    annotations: [{ type: "speech_metadata", style }],
-                  },
+                  model.includes("3.8")
+                    ? {
+                        type: "text",
+                        text,
+                        annotations: [{ type: "speech_metadata", style }],
+                      }
+                    : {
+                        type: "text",
+                        text,
+                      },
                 ],
               },
             ],
@@ -617,7 +622,7 @@ async function synthesizeTtsWithFallback(cfg, text) {
           timeoutMs: 60000,
           shouldRetry: (err) => {
             const msg = String(err?.message || "");
-            if (/requests per day|limit:\s*0\b/i.test(msg)) return false;
+            if (/requests per day|limit:\s*0\b|not supported for model/i.test(msg)) return false;
             return true;
           },
         }

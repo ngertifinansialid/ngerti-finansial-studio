@@ -433,32 +433,58 @@ Kembalikan HANYA JSON valid dengan struktur:
   "scenes": [ ... ]
 }`;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.gemini.textModel}:generateContent`;
-  const data = await fetchJsonWithRetry(
-    url,
-    {
-      method: "POST",
-      headers: {
-        "x-goog-api-key": cfg.gemini.apiKey,
-        "Content-Type": "application/json; charset=utf-8",
-      },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.7,
-        },
-      }),
-    },
-    { label: "Gemini generateContent blueprint", maxAttempts: 4, timeoutMs: 60000 }
-  );
-
-  const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawJson) {
-    throw new Error("Gemini tidak mengembalikan JSON blueprint episode.");
+function parseGeminiJson(rawText) {
+  let cleaned = String(rawText || "").trim();
+  const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenceMatch) cleaned = fenceMatch[1].trim();
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
   }
+  cleaned = cleaned.replace(/,\s*([}\]])/g, "$1");
+  return JSON.parse(cleaned);
+}
 
-  const bp = JSON.parse(rawJson);
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.gemini.textModel}:generateContent`;
+  let bp = null;
+  let lastParseErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const data = await fetchJsonWithRetry(
+      url,
+      {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": cfg.gemini.apiKey,
+          "Content-Type": "application/json; charset=utf-8",
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: attempt === 1 ? 0.7 : 0.4,
+          },
+        }),
+      },
+      { label: `Gemini generateContent blueprint (try ${attempt})`, maxAttempts: 4, timeoutMs: 60000 }
+    );
+
+    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawJson) {
+      lastParseErr = new Error("Gemini tidak mengembalikan JSON blueprint episode.");
+      continue;
+    }
+    try {
+      bp = parseGeminiJson(rawJson);
+      break;
+    } catch (err) {
+      lastParseErr = err;
+      log("GEMINI", `JSON blueprint invalid (attempt ${attempt}/3): ${err.message}. Retrying...`);
+    }
+  }
+  if (!bp) {
+    throw lastParseErr || new Error("Gagal mem-parse JSON blueprint episode dari Gemini.");
+  }
   if (detectedSeries === "bongkar-bisnis") {
     bp.seriesType = "bongkar-bisnis";
   } else if (bp.seriesType !== "mending-mana" && bp.seriesType !== "bongkar-bisnis") {

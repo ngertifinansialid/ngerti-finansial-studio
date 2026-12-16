@@ -14,7 +14,7 @@ import {
   uploadVideoToDrive,
 } from "./services/driveStorage.mjs";
 import { generateAndRenderEpisode, generateContentBlueprint } from "./services/contentGenerator.mjs";
-import { generateAndRenderCover, generateCoverObjectImage } from "./services/coverGenerator.mjs";
+import { generateAndRenderCover, generateCoverObjectImage, resolveCurated3dProp } from "./services/coverGenerator.mjs";
 import { publishToYouTubeShorts } from "./publishers/youtubeShortsPublisher.mjs";
 import { publishToInstagramReels } from "./publishers/instagramPublisher.mjs";
 import { publishToFacebookPage } from "./publishers/facebookPublisher.mjs";
@@ -215,9 +215,15 @@ export async function runPipeline(options = {}) {
         coverObjAbs = path.resolve(process.cwd(), "public", coverObjectFile);
         await generateCoverObjectImage(cfg, preBlueprint.coverImagePrompt, coverObjAbs);
       } catch (err) {
-        log("COVER", `Peringatan Gemini Image gagal, pakai fallback aset/ilustrasi: ${err.message}`);
-        coverObjectFile = undefined;
+        coverObjectFile = resolveCurated3dProp(
+          `${topicRow.topic_title || ""} ${preBlueprint.caseTitle || ""}`,
+          preBlueprint.scenes?.[0]?.leftIllustration || preBlueprint.scenes?.[0]?.illustration
+        );
         coverObjAbs = null;
+        log(
+          "COVER",
+          `Peringatan Gemini Image gagal (${err.message}); memakai fallback 3D prop: ${coverObjectFile || "ilustrasi SVG"}.`
+        );
       }
     }
 

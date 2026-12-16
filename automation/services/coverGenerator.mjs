@@ -4,6 +4,29 @@ import { bundle } from "@remotion/bundler";
 import { renderStill, selectComposition } from "@remotion/renderer";
 import { fetchJsonWithRetry, log, sanitizeSlug } from "../utils/retry.mjs";
 
+export function resolveCurated3dProp(topicTitle = "", illustration = "") {
+  const hay = `${topicTitle} ${illustration}`.toLowerCase();
+  const candidates = [
+    [/jaket|winter/, "ref_props/winter_jacket.jpg"],
+    [/mainan|toys|kids/, "ref_props/kids_toys.jpg"],
+    [/katering|bento|sehat|makan/, "ref_props/healthy_bento.jpg"],
+    [/fotokopi|photocopy|printer/, "ref_props/photocopy_machine.jpg"],
+    [/game|top\s*up|gamepad|ps\b/, "ref_props/gamepad.jpg"],
+    [/sepatu|shoe/, "ref_props/shoe_care.jpg"],
+    [/ayam|fried_chicken|crispy/, "ref_props/fried_chicken.jpg"],
+    [/kantin|canteen|sekolah/, "ref_props/school_canteen.jpg"],
+    [/warung|madura|sembako/, "ref_props/warung_madura.jpg"],
+    [/gym|fitness/, "ref_props/gym_fitness.jpg"],
+    [/nasgor|nasi goreng|gerobak/, "ref_props/nasgor_cart.jpg"],
+  ];
+  for (const [rx, rel] of candidates) {
+    if (rx.test(hay) && fs.existsSync(path.resolve(process.cwd(), "public", rel))) {
+      return rel;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Generates a clean 3D isometric object illustration via Gemini Image API
  * for the center of the @kalbotau-style Cover Thumbnail.
@@ -67,9 +90,15 @@ export async function generateAndRenderCover({ cfg, topicRow, blueprint, serveUr
       coverImgAbs = path.resolve(process.cwd(), "public", coverImgRel);
       await generateCoverObjectImage(cfg, blueprint.coverImagePrompt, coverImgAbs);
     } catch (err) {
-      log("COVER", `Peringatan Gemini Image gagal, pakai fallback ilustrasi SVG editorial: ${err.message}`);
-      coverImgRel = undefined;
+      coverImgRel = resolveCurated3dProp(
+        `${topicRow.topic_title || ""} ${blueprint.caseTitle || ""}`,
+        blueprint.scenes?.[0]?.leftIllustration || blueprint.scenes?.[0]?.illustration
+      );
       coverImgAbs = null;
+      log(
+        "COVER",
+        `Peringatan Gemini Image gagal (${err.message}); memakai fallback: ${coverImgRel || "ilustrasi SVG editorial"}.`
+      );
     }
   }
 

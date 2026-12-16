@@ -9,6 +9,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { NFLogoBadge, SignatureBGM } from "../shared/EditorialChrome";
+import { TopicIllustration } from "../shared/EditorialIllustrations";
 import { StudioCutoutImg } from "../shared/StudioCutoutImg";
 import { COLORS, FONT_MONO, FONT_SANS } from "../shared/theme";
 import type { AutoEpisodeProps, AutoSceneBlueprint } from "./AutoEpisode";
@@ -38,6 +39,7 @@ export type ReferenceShot = {
   watermarkMode?: "blurred_bottom" | "marquee" | "barcode" | "none";
   prop: "winter_jacket" | "gear_set" | "chained_crate" | "steam_dryer" | "twist_split" | "coins_ledger" | "monolith_bep" | "end_brand";
   imageFile?: string;
+  fallbackIllustration?: string;
   splitMeta?: { leftTitle: string; leftValue: string; rightTitle: string; rightValue: string };
   bepText?: string;
   lines: PhraseLine[];
@@ -328,22 +330,54 @@ export const DEFAULT_BB_REFERENCE_PROPS: BongkarBisnisReferenceProps = {
   ],
 };
 
+function stripSubtitleTokens(raw = ""): string {
+  return String(raw || "")
+    .replace(/(\{\{|\}\}|\[\[|\]\]|<<|>>)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function clampWords(raw: string, maxLen: number): string {
+  const clean = stripSubtitleTokens(raw);
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen);
+  const lastSpace = sliced.lastIndexOf(" ");
+  return (lastSpace > Math.round(maxLen * 0.55) ? sliced.slice(0, lastSpace) : sliced).trim();
+}
+
 function sanitizeMark(raw: string, fallback = "BONGKAR BISNIS"): string {
-  const s = String(raw || fallback)
+  const s = stripSubtitleTokens(raw)
     .toUpperCase()
     .replace(/[^A-Z0-9\s/.,±-]/g, "")
     .trim();
-  return (s || fallback).slice(0, 22);
+  return clampWords(s || fallback, 22);
+}
+
+function resolveCurated3dProp(caseTitle = "", illustration = ""): string {
+  const hay = `${caseTitle} ${illustration}`.toLowerCase();
+  if (/jaket|winter/.test(hay)) return "ref_props/winter_jacket.jpg";
+  if (/mainan|toys|kids/.test(hay)) return "ref_props/kids_toys.jpg";
+  if (/katering|bento|sehat|makan/.test(hay)) return "ref_props/healthy_bento.jpg";
+  if (/fotokopi|photocopy|printer/.test(hay)) return "ref_props/photocopy_machine.jpg";
+  if (/game|top\s*up|gamepad|ps/.test(hay)) return "ref_props/gamepad.jpg";
+  if (/sepatu|shoe/.test(hay)) return "ref_props/shoe_care.jpg";
+  if (/ayam|fried_chicken|crispy/.test(hay)) return "ref_props/fried_chicken.jpg";
+  if (/kantin|canteen|sekolah/.test(hay)) return "ref_props/school_canteen.jpg";
+  if (/warung|madura|sembako/.test(hay)) return "ref_props/warung_madura.jpg";
+  if (/gym|fitness/.test(hay)) return "ref_props/gym_fitness.jpg";
+  if (/nasgor|nasi goreng|gerobak/.test(hay)) return "ref_props/nasgor_cart.jpg";
+  return "ref_props/stamp_coins.jpg";
 }
 
 function makeLineFromText(
   prefix: string | undefined,
   highlight: string | undefined,
   block: HighlightColor,
-  appearFrame: number
+  appearFrame: number,
+  maxHighlightChars = 54
 ): PhraseLine | null {
-  const p = String(prefix || "").trim().toUpperCase();
-  const h = String(highlight || "").trim().toUpperCase();
+  const p = stripSubtitleTokens(prefix).toUpperCase();
+  const h = clampWords(stripSubtitleTokens(highlight).toUpperCase(), maxHighlightChars);
   const tokens: PhraseToken[] = [];
   if (p) tokens.push({ text: p });
   if (h) tokens.push({ text: h, block });
@@ -360,16 +394,17 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
   const outroStart = Math.min(totalFrames - 30, Math.max(90, ep.outroStartFrame || totalFrames - 120));
   const numMatch = String(ep.seriesTitle || "").match(/#\s*(\d+)/);
   const epNum = numMatch ? numMatch[1].padStart(2, "0") : "01";
-  const coverObj = ep.coverImageFile || undefined;
-
   const s = (idx: number): AutoSceneBlueprint | undefined => scenes[idx];
+  const s0 = s(0);
+  const heroPropFile =
+    ep.coverImageFile || resolveCurated3dProp(ep.caseTitle, s0?.leftIllustration || s0?.illustration);
+
   const dur = (sc: AutoSceneBlueprint | undefined, defLen = 200) =>
     Math.max(45, (sc?.end || defLen) - (sc?.start || 0));
 
   const shots: ReferenceShot[] = [];
 
-  // SHOT 1: Hook 2 Angka (Light Giant Gold Circle + Unique Cover 3D Prop)
-  const s0 = s(0);
+  // SHOT 1: Hook 2 Angka (Light Giant Gold Circle + Unique 3D Prop)
   if (s0) {
     const d0 = dur(s0);
     shots.push({
@@ -384,7 +419,8 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       watermark: `NF // ${sanitizeMark(ep.caseTitle, "BONGKAR BISNIS")}`,
       watermarkMode: "barcode",
       prop: "winter_jacket",
-      imageFile: coverObj,
+      imageFile: heroPropFile,
+      fallbackIllustration: s0.leftIllustration || s0.illustration || "shop",
       lines: [
         makeLineFromText(s0.leftTitle || "MODAL", s0.leftValue || "AWAL", "navy", 4),
         makeLineFromText(s0.rightTitle || "OMZET", s0.rightValue || "BULANAN", "gold", Math.round(d0 * 0.28)),
@@ -393,7 +429,7 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
     });
   }
 
-  // SHOT 2: Modal 1 Set (Light Sharp Navy Square + Unique Cover 3D / Gear Set + Blurred Bottom Watermark)
+  // SHOT 2: Modal 1 Set (Light Sharp Navy Square + Unique 3D Prop + Blurred Bottom Watermark)
   const s1 = s(1);
   if (s1) {
     const d1 = dur(s1);
@@ -411,11 +447,12 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       watermark: sanitizeMark(s1.highlightBox || r0?.value || "MODAL 1 SET"),
       watermarkMode: "blurred_bottom",
       prop: "gear_set",
-      imageFile: coverObj,
+      imageFile: heroPropFile,
+      fallbackIllustration: s1.illustration || s0?.leftIllustration || "shop",
       lines: [
         makeLineFromText(r0?.label || s1.headline, s1.highlightBox || r0?.value || "", "navy", 4),
         makeLineFromText(r2?.label || "OMZET", r2?.value || s1.effectText || "", "gold", Math.round(d1 * 0.32)),
-        s1.stepFormula ? makeLineFromText("", s1.stepFormula.slice(0, 36), "green", Math.round(d1 * 0.62)) : null,
+        s1.stepFormula ? makeLineFromText("", s1.stepFormula, "green", Math.round(d1 * 0.62), 54) : null,
       ].filter(Boolean) as PhraseLine[],
     });
   }
@@ -491,10 +528,10 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       watermarkMode: "barcode",
       prop: "twist_split",
       splitMeta: {
-        leftTitle: sanitizeMark(r0?.label || "UTAMA", "UTAMA").slice(0, 12),
-        leftValue: sanitizeMark(r0?.value || "OMZET", "OMZET").slice(0, 11),
-        rightTitle: sanitizeMark(r1?.label || "SAMPINGAN", "SAMPINGAN").slice(0, 12),
-        rightValue: sanitizeMark(r1?.value || s4.effectText || "CUAN", "CUAN").slice(0, 11),
+        leftTitle: clampWords(stripSubtitleTokens(r0?.label || "UTAMA").toUpperCase(), 18),
+        leftValue: clampWords(stripSubtitleTokens(r0?.value || "OMZET").toUpperCase(), 16),
+        rightTitle: clampWords(stripSubtitleTokens(r1?.label || "SAMPINGAN").toUpperCase(), 18),
+        rightValue: clampWords(stripSubtitleTokens(r1?.value || s4.effectText || "CUAN").toUpperCase(), 16),
       },
       lines: [
         makeLineFromText("TWIST-NYA:", s4.headline, "navy", 4),
@@ -534,6 +571,8 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
   const s6 = s(6);
   if (s6) {
     const d6 = dur(s6);
+    const cleanWorth = stripSubtitleTokens(s6.worthItText || "").replace(/^(gak\s+)?worth\s+it\s*(kalau)?[:\s-]*/i, "").trim();
+    const cleanNotWorth = stripSubtitleTokens(s6.notWorthItText || "").replace(/^(gak|tidak|nggak)\s+worth\s+it\s*(kalau)?[:\s-]*/i, "").trim();
     shots.push({
       id: "beat7_bep_verdict",
       start: s6.start,
@@ -549,9 +588,9 @@ export function mapAutoEpisodeToReferenceProps(ep: AutoEpisodeProps): BongkarBis
       imageFile: "ref_props/balance_scale.jpg",
       bepText: sanitizeMark(s6.bepValue || "BEP"),
       lines: [
-        makeLineFromText("ESTIMASI BEP", s6.bepValue || s6.highlightBox || "", "gold", 4),
-        makeLineFromText("WORTH IT:", (s6.worthItText || "").slice(0, 42), "green", Math.round(d6 * 0.3)),
-        makeLineFromText("BONCOS:", (s6.notWorthItText || "").slice(0, 42), "red", Math.round(d6 * 0.6)),
+        makeLineFromText("ESTIMASI BEP", s6.bepValue || s6.highlightBox || "", "gold", 4, 48),
+        makeLineFromText("WORTH IT:", cleanWorth || s6.worthItText || "", "green", Math.round(d6 * 0.3), 58),
+        makeLineFromText("BONCOS:", cleanNotWorth || s6.notWorthItText || "", "red", Math.round(d6 * 0.6), 58),
       ].filter(Boolean) as PhraseLine[],
     });
   }
@@ -707,27 +746,34 @@ const ReferenceHeroProp: React.FC<{
       rightValue: "CUAN",
     };
     return (
-      <g transform="scale(1.26)">
-        <g transform="translate(-122, 0)">
-          <rect x={-72} y={-92} width={144} height={184} rx={16} fill="#0A2540" stroke={COLORS.white} strokeWidth={3} />
-          <text x={0} y={-22} textAnchor="middle" fontFamily={FONT_MONO} fontSize={14} fontWeight={800} fill={COLORS.yellow}>
-            {m.leftTitle}
-          </text>
-          <text x={0} y={24} textAnchor="middle" fontFamily={FONT_MONO} fontSize={18} fontWeight={900} fill={COLORS.white}>
-            {m.leftValue}
-          </text>
+      <g transform="scale(1.18)">
+        <g transform="translate(-128, 0)">
+          <rect x={-96} y={-106} width={192} height={212} rx={18} fill="#0A2540" stroke={COLORS.white} strokeWidth={3.5} />
+          <foreignObject x={-88} y={-94} width={176} height={188}>
+            <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, textAlign: "center", padding: 6, boxSizing: "border-box" }}>
+              <div style={{ fontFamily: FONT_MONO, fontSize: 15, fontWeight: 800, color: COLORS.yellow, lineHeight: 1.15, wordBreak: "break-word" }}>
+                {m.leftTitle}
+              </div>
+              <div style={{ fontFamily: FONT_MONO, fontSize: 20, fontWeight: 900, color: COLORS.white, lineHeight: 1.15, wordBreak: "break-word" }}>
+                {m.leftValue}
+              </div>
+            </div>
+          </foreignObject>
         </g>
-        <line x1={0} y1={-150} x2={0} y2={150} stroke={COLORS.ink} strokeWidth={3} strokeDasharray="8 8" />
+        <line x1={0} y1={-155} x2={0} y2={155} stroke={COLORS.ink} strokeWidth={3} strokeDasharray="8 8" />
         <circle cx={0} cy={0} r={10} fill={COLORS.ink} />
-        <g transform="translate(122, 0)">
-          <rect x={-72} y={-92} width={144} height={184} rx={16} fill={COLORS.white} stroke={COLORS.ink} strokeWidth={4} />
-          <rect x={-52} y={-60} width={104} height={42} rx={8} fill={COLORS.red} />
-          <text x={0} y={-33} textAnchor="middle" fontFamily={FONT_MONO} fontSize={13} fontWeight={900} fill={COLORS.white}>
-            {m.rightTitle}
-          </text>
-          <text x={0} y={32} textAnchor="middle" fontFamily={FONT_MONO} fontSize={18} fontWeight={900} fill={COLORS.green}>
-            {m.rightValue}
-          </text>
+        <g transform="translate(128, 0)">
+          <rect x={-96} y={-106} width={192} height={212} rx={18} fill={COLORS.white} stroke={COLORS.ink} strokeWidth={4} />
+          <foreignObject x={-88} y={-94} width={176} height={188}>
+            <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center", padding: 6, boxSizing: "border-box" }}>
+              <div style={{ backgroundColor: COLORS.red, color: COLORS.white, borderRadius: 8, padding: "5px 10px", fontFamily: FONT_MONO, fontSize: 14, fontWeight: 900, lineHeight: 1.15, wordBreak: "break-word" }}>
+                {m.rightTitle}
+              </div>
+              <div style={{ fontFamily: FONT_MONO, fontSize: 20, fontWeight: 900, color: COLORS.green, lineHeight: 1.15, wordBreak: "break-word" }}>
+                {m.rightValue}
+              </div>
+            </div>
+          </foreignObject>
         </g>
       </g>
     );
@@ -756,15 +802,8 @@ const ReferenceHeroProp: React.FC<{
     );
   }
 
-  // Fallback geometric gear/coin icon if imageFile failed
-  return (
-    <g transform={`translate(0, ${floatY})`}>
-      <circle cx={0} cy={0} r={140} fill="#0A2540" stroke={COLORS.yellow} strokeWidth={8} />
-      <text x={0} y={14} textAnchor="middle" fontFamily={FONT_MONO} fontSize={44} fontWeight={900} fill={COLORS.yellow}>
-        RP
-      </text>
-    </g>
-  );
+  // Rich editorial vector illustration fallback if imageFile failed
+  return <TopicIllustration type={shot.fallbackIllustration || "shop"} x={0} y={0} scale={1.85} />;
 };
 
 export const BongkarBisnisReference: React.FC<BongkarBisnisReferenceProps> = (props) => {

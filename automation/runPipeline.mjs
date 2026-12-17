@@ -425,11 +425,14 @@ export async function runPipeline(options = {}) {
     };
   } catch (err) {
     const errMsg = formatError(err);
+    const isTransientPreUpload =
+      !driveResult &&
+      /\[?(429|503)\]?|high demand|quota exceeded|rate limit|fetch failed|timed? out/i.test(errMsg);
     log("PIPELINE", `ERROR fatal pada topik ${topicRow.topic_id}: ${errMsg}`);
 
     await updateRowFields(cfg, topicRow.rowNumber, topicRow.headers, {
-      status: SHEET_STATUS.FAILED,
-      error_log: errMsg.slice(0, 1500),
+      status: isTransientPreUpload ? SHEET_STATUS.PENDING : SHEET_STATUS.FAILED,
+      error_log: (isTransientPreUpload ? `[Auto-Retry Pending] ${errMsg}` : errMsg).slice(0, 1500),
     });
 
     throw err;

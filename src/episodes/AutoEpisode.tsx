@@ -225,7 +225,8 @@ const BoundedBoxText: React.FC<{
   roughProgress = 1,
   roughColor = COLORS.yellow,
 }) => {
-  const len = String(text || "").length;
+  const cleanText = String(text || "").replace(/(\{\{|\}\}|\[\[|\]\]|<<|>>)/g, "").trim();
+  const len = cleanText.length;
   const adaptiveSize =
     len > 48
       ? Math.max(minFontSize, Math.round(fontSize * 0.68))
@@ -244,7 +245,7 @@ const BoundedBoxText: React.FC<{
           paddingBottom: 3,
         }}
       >
-        {text}
+        {cleanText}
       </span>
     ) : roughStyle === "highlight" ? (
       <span
@@ -255,7 +256,7 @@ const BoundedBoxText: React.FC<{
           borderRadius: 6,
         }}
       >
-        {text}
+        {cleanText}
       </span>
     ) : roughStyle === "box" ? (
       <span
@@ -266,10 +267,10 @@ const BoundedBoxText: React.FC<{
           borderRadius: 8,
         }}
       >
-        {text}
+        {cleanText}
       </span>
     ) : (
-      text
+      cleanText
     );
 
   return (

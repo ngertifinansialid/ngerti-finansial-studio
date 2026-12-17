@@ -464,9 +464,10 @@ function parseGeminiJson(rawText) {
   const candidateTextModels = Array.from(
     new Set([
       cfg.gemini.textModel || "gemini-3.5-flash-lite",
-      "gemini-3.5-flash",
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite",
+      "gemini-3.6-flash",
+      "gemini-3.7-flash",
+      "gemini-3.8-flash",
+      "gemini-3.1-flash-lite",
     ])
   );
 
@@ -508,7 +509,7 @@ function parseGeminiJson(rawText) {
           .join(" ")
           .split(/\s+/)
           .filter(Boolean).length;
-        const minWords = detectedSeries === "bongkar-bisnis" ? 145 : 95;
+        const minWords = detectedSeries === "bongkar-bisnis" ? 145 : 85;
         if (scenesArr.length < minScenes || totalVoWords < minWords) {
           throw new Error(
             `Blueprint terlalu singkat (${scenesArr.length} scenes, ${totalVoWords} kata VO; minimal ${minScenes} scenes & ${minWords} kata).`

@@ -500,7 +500,21 @@ function parseGeminiJson(rawText) {
           lastErr = new Error(`Model ${model} tidak mengembalikan JSON blueprint episode.`);
           continue;
         }
-        bp = parseGeminiJson(rawJson);
+        const parsed = parseGeminiJson(rawJson);
+        const minScenes = detectedSeries === "bongkar-bisnis" ? 7 : 5;
+        const scenesArr = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
+        const totalVoWords = scenesArr
+          .map((sc) => String(sc?.voText || "").trim())
+          .join(" ")
+          .split(/\s+/)
+          .filter(Boolean).length;
+        const minWords = detectedSeries === "bongkar-bisnis" ? 145 : 95;
+        if (scenesArr.length < minScenes || totalVoWords < minWords) {
+          throw new Error(
+            `Blueprint terlalu singkat (${scenesArr.length} scenes, ${totalVoWords} kata VO; minimal ${minScenes} scenes & ${minWords} kata).`
+          );
+        }
+        bp = parsed;
         break;
       } catch (err) {
         lastErr = err;
@@ -526,8 +540,10 @@ function parseGeminiJson(rawText) {
       : bp.seriesType === "bongkar-bisnis"
       ? "BONGKAR BISNIS"
       : "JEBAKAN";
-  if (!bp.seriesTitle || /#\.\.\.|#\s*$/.test(String(bp.seriesTitle))) {
-    bp.seriesTitle = epNum ? `${defaultPrefix} #${epNum}` : defaultPrefix;
+  if (epNum) {
+    bp.seriesTitle = `${defaultPrefix} #${epNum}`;
+  } else if (!bp.seriesTitle || /#\.\.\.|#\s*$/.test(String(bp.seriesTitle))) {
+    bp.seriesTitle = defaultPrefix;
   }
   bp.title_yt = ensureHashtagShorts(topicRow.title_yt || bp.title_yt);
   bp.caption_ig = topicRow.caption_ig || bp.caption_ig || bp.description_yt;

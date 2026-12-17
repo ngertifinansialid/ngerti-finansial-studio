@@ -1,6 +1,5 @@
 import React from "react";
 import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { Box as RoughBox, Highlight as RoughHighlight, Underline as RoughUnderline } from "@remotion/rough-notation";
 import { Star } from "@remotion/shapes";
 import { AlertCircle, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import {
@@ -238,17 +237,37 @@ const BoundedBoxText: React.FC<{
 
   const content =
     roughStyle === "underline" ? (
-      <RoughUnderline progress={roughProgress} color={roughColor} strokeWidth={5} seed={7}>
-        <span>{text}</span>
-      </RoughUnderline>
+      <span
+        style={{
+          display: "inline-block",
+          borderBottom: `6px solid ${roughColor}`,
+          paddingBottom: 3,
+        }}
+      >
+        {text}
+      </span>
     ) : roughStyle === "highlight" ? (
-      <RoughHighlight progress={roughProgress} color={roughColor} seed={7}>
-        <span>{text}</span>
-      </RoughHighlight>
+      <span
+        style={{
+          display: "inline-block",
+          backgroundColor: roughColor,
+          padding: "2px 10px",
+          borderRadius: 6,
+        }}
+      >
+        {text}
+      </span>
     ) : roughStyle === "box" ? (
-      <RoughBox progress={roughProgress} color={roughColor} strokeWidth={4} seed={7}>
-        <span>{text}</span>
-      </RoughBox>
+      <span
+        style={{
+          display: "inline-block",
+          border: `4px solid ${roughColor}`,
+          padding: "3px 10px",
+          borderRadius: 8,
+        }}
+      >
+        {text}
+      </span>
     ) : (
       text
     );

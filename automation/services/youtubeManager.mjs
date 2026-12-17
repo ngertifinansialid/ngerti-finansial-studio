@@ -173,10 +173,10 @@ export async function postFirstCommentCta({ cfg, videoId, topicId, commentText }
   const text =
     String(commentText || "").trim() ||
     (isBb
-      ? "Menurut lo hitungan bisnis ini masuk akal atau kemahalan? Komen BISNIS apa lagi yang wajib kita bongkar selanjutnya! ↓"
+      ? "Di kota lo hitungan modal segini CUKUP atau KEMAHALAN? Ketik 1 kata di bawah + mau bongkar bisnis apa lagi? 👇"
       : isMm
-      ? "Kalau posisi lo sekarang, lo tim kiri atau tim kanan? Tulis alasan lo di bawah, gue baca semua! ↓"
-      : "Lo pernah ketipu trik kayak gini juga nggak? Share pengalaman lo di kolom komentar! ↓");
+      ? "Jujur, di kondisi lo sekarang lebih pilih KIRI atau KANAN? Ketik pilihan lo di bawah 👇"
+      : "Pernah kejebak trik yang sama? Ketik PERNAH atau BELUM di bawah 👇");
 
   const res = await withRetry(
     async () =>

@@ -19,6 +19,8 @@ import { publishToYouTubeShorts } from "./publishers/youtubeShortsPublisher.mjs"
 import { publishToInstagramReels } from "./publishers/instagramPublisher.mjs";
 import { publishToFacebookPage } from "./publishers/facebookPublisher.mjs";
 import { publishToTikTok } from "./publishers/tiktokPublisher.mjs";
+import { createYouTubeClient } from "./services/googleAuth.mjs";
+import { postFirstCommentCta } from "./services/youtubeManager.mjs";
 import { formatError, log, nowIso, sanitizeSlug } from "./utils/retry.mjs";
 
 function getCliArg(prefix) {
@@ -84,6 +86,22 @@ async function processScheduledRelease(cfg, topicRow) {
       })
     );
     await updateRowFields(cfg, topicRow.rowNumber, topicRow.headers, { yt_status: ytRes.status });
+  } else if (cfg.youtube.enabled && /^Scheduled\s*\(([A-Za-z0-9_-]{8,})/i.test(String(topicRow.yt_status || ""))) {
+    // Scheduled YouTube Shorts had privacy=private at upload time; once release time arrives & video becomes public,
+    // automatically drop the engaging First Comment CTA if zero comments exist yet.
+    const ytId = String(topicRow.yt_status).match(/^Scheduled\s*\(([A-Za-z0-9_-]{8,})/i)?.[1];
+    if (ytId && !cfg.dryRun) {
+      try {
+        const youtube = createYouTubeClient(cfg);
+        const vidRes = await youtube.videos.list({ part: ["status", "statistics"], id: [ytId] });
+        const vid = vidRes.data.items?.[0];
+        if (vid?.status?.privacyStatus === "public" && Number(vid?.statistics?.commentCount || 0) === 0) {
+          await postFirstCommentCta({ cfg, videoId: ytId, topicId: topicRow.topic_id });
+        }
+      } catch (cmErr) {
+        log("YT", `Info: skip release first-comment YT (${cmErr?.message || cmErr}).`);
+      }
+    }
   }
   if (needsIg) {
     igRes = await runIsolatedPublisher("IG", () =>

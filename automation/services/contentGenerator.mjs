@@ -297,7 +297,7 @@ SOP WAJIB BONGKAR BISNIS v2.1:
 1. Isi seri: seriesType WAJIB "bongkar-bisnis", seriesTitle format "BONGKAR BISNIS #X" (ambil angka dari topic_id, jika BB-01 maka "BONGKAR BISNIS #1").
 2. MODE HYBRID CHEAT SHEET: Sebelum menulis scene, isi objek "cheatSheet" secara lengkap & matematis konsisten (angka realistis UMKM Indonesia; kalau topic_title sudah mencantumkan angka, WAJIB pakai angka tersebut!):
    - namaBisnis, modal1Set, hargaJualUnit, omzet1SetHari, masalah1, solusi1Biaya, masalah2, solusi2Biaya, twistProdukSampingan, totalOmzetBulan, totalBiayaBulan, untungBersihBulan, totalModalAwal, bepBulan, worthItKalau, gakWorthItKalau.
-3. Gaya bahasa VO: Finfluencer Jakarta tegas, punchy, pakai "lo/gue". DILARANG membuka dengan "Halo guys" — langsung tembak 2 angka kontras di detik 0-3! Angka di voText dieja natural untuk TTS (misal "seratus dua puluh juta" bukan "120jt"), sedangkan di teks visual & subtitle tetap format ringkas ("Rp120 Jt").
+3. Gaya bahasa VO: Finfluencer Jakarta tegas, punchy, pakai "lo/gue". DILARANG membuka dengan "Halo guys" atau pola monoton. Variasikan gaya kalimat hook pembuka (Scene 1) antar episode: (a) kontras omzet vs untung bersih, (b) peringatan biaya tersembunyi, (c) hitungan 1 set kecil, atau (d) dua angka kontras modal vs omzet. Angka di voText dieja natural untuk TTS (misal "seratus dua puluh juta" bukan "120jt"), sedangkan di teks visual, title_yt & caption IG/FB/TikTok WAJIB pakai format angka ringkas ("Rp120 Jt", "Rp3,5 Jt", "20%").
 4. TARGET DURASI 75-88 DETIK: Total kata VO seluruh 7 scene + outroVoText WAJIB sekitar 205-235 kata (masing-masing scene 27-33 kata). Jangan kepanjangan >90 detik dan jangan kependekan <70 detik!
 5. ATURAN BATAS TEKS (ZERO OVERFLOW):
    - headline: MAKS 32 karakter
@@ -336,10 +336,15 @@ SOP WAJIB BONGKAR BISNIS v2.1:
    - coverHeadlinePill: 2-4 kata hook di pill kontras (contoh: "untung atau boncos?" atau "beneran cuan?")
    - coverCallout: 2-3 kata callout panah (contoh: "BEP 8 BULAN!")
    - coverImagePrompt: deskripsi objek diorama 3D isometrik dalam bahasa Inggris tanpa teks apa pun.
-10. Subtitle mendukung highlight inline: {{kuning}}, [[merah]], <<hijau>>. PENTING: subtitleText pada setiap scene WAJIB berisi kalimat/ringkasan VO yang sedang diucapkan (6-12 kata), JANGAN hanya 2 kata judul kartu! Copywriting khusus 4 platform:
-   - title_yt: WAJIB singkat & punchy MAKSIMAL 55-65 karakter (termasuk "#Shorts" di akhir!) supaya tidak terpotong di HP. Gunakan angka ringkas ("Rp120 Jt", "39 Jt/Bln"), hook rasa ingin tahu/kontras (variasikan gaya: "Ternyata Untungnya Bukan dari Sini!", "Hitungan Asli Bisnis Ini!", "BEP Cuma 6 Bulan?", bukan pola monoton), dan boleh selipkan 1 hashtag niche sebelum #Shorts.
-   - description_yt: 2 kalimat ringkasan + 5-7 hashtag Indonesia relevan (#BongkarBisnis #NgertiFinansial #UMKMIndonesia #Bisnis #Keuangan #Shorts).
-   - caption_ig, caption_fb, caption_tiktok.
+10. Subtitle mendukung highlight inline: {{kuning}}, [[merah]], <<hijau>>. PENTING: subtitleText pada setiap scene WAJIB berisi kalimat/ringkasan VO yang sedang diucapkan (6-12 kata), JANGAN hanya 2 kata judul kartu! Copywriting berkinerja tinggi WAJIB di 4 platform:
+   - title_yt: WAJIB MAKSIMAL 52 karakter TOTAL (termasuk "#Shorts" di akhir!) supaya tidak terpotong "..." di feed HP. DILARANG diawali kata "Bongkar Bisnis..." dan DILARANG akhiran klise "Untung Atau Boncos?" / "Modal Kecil Cuan...". WAJIB pakai format angka ("Rp13 Jt", "6 Jt", "5 Bln") + curiosity gap / peringatan di 4 kata pertama! Contoh bagus: "Modal Rp13 Jt Sewa Jaket, Bersihnya Segini?! #Shorts", "Jangan Buka Fotokopian Sebelum Tau Biaya Ini #Shorts", "Omzet Gym Rp45 Jt, Kok Untung Cuma Segini? #Shorts".
+   - description_yt: Baris 1 kalimat ringkasan + kata kunci pencarian alami ("analisa modal usaha ...", "peluang usaha ...", "hitungan untung bersih"); Baris 2 pertanyaan singkat pancing diskusi; Baris 3 tagar #Shorts #NgertiFinansial #BongkarBisnis #UMKMIndonesia #TipsBisnis #Keuangan.
+   - caption_ig (WAJIB FORMAT 3 BAGIAN RINGKAS MAKS 300 KARAKTER):
+     * Baris 1 (Hook/Hot Take maks 12 kata + angka Rp eksplisit): DILARANG kalimat iklan klise seperti "Bingung mau...", "Simak hitungan lengkapnya di video ini", "Tonton sampai habis", "Cek perhitungannya!". Langsung lempar fakta kontras/anomali (contoh: "Banyak yang kira omzet warung Rp45 Jt udah kaya—padahal bersihnya segini. 👇").
+     * Baris 2 (CTA Komentar 1-Kata / Pilihan Mudah): Ajukan pertanyaan debat singkat yang bisa dijawab 1 kata supaya pecah rekor komentar (contoh: "Di kota lo, modal Rp15 Jt ini cukup gak? Ketik CUKUP atau KURANG 👇").
+     * Baris 3: Tepat 5 hashtag konsisten Indonesia (#NgertiFinansial #BongkarBisnis + 3 hashtag topik relevan).
+   - caption_fb: 2 kalimat micro-story dengan angka Rp nyata + pertanyaan diskusi komunitas UMKM di akhir.
+   - caption_tiktok: 1 kalimat hot take pendek (<90 karakter) + pertanyaan 1 kata + 4 hashtag (#ngertifinansial #bisnis #umkm #fyp).
 
 Kembalikan HANYA JSON valid dengan struktur:
 {
@@ -414,9 +419,14 @@ SOP WAJIB NGERTI FINANSIAL v2.1:
    - coverCallout: 2-3 kata callout panah (contoh: "+Rp300 JT BUNGA!")
    - coverImagePrompt: deskripsi objek diorama 3D isometrik dalam bahasa Inggris tanpa teks apa pun (misal: "3D isometric cutaway miniature house next to stacks of red Indonesian Rupiah banknotes and gold coins").
 9. Subtitle mendukung highlight inline: {{kuning}}, [[merah]], <<hijau>>. PENTING: subtitleText pada setiap scene WAJIB berisi kalimat/ringkasan VO yang sedang diucapkan (6-12 kata), JANGAN hanya 2 kata judul kartu!
-10. Copywriting khusus 4 platform:
-   - title_yt: WAJIB singkat & punchy MAKSIMAL 55-65 karakter (termasuk "#Shorts" di akhir!) supaya tidak terpotong di HP. Gunakan angka ringkas ("Rp50 Jt", bukan "Lima Puluh Juta"), dan variasikan hook penasaran (contoh: "Shopee vs TikTok, Cuan Mana? #Shorts", "Diskon 50% Bikin Boros? Ini Bukti! #Shorts", "KPR 15 vs 25 Thn, Beda Rp300 Jt! #Shorts"). Jangan mengulang kalimat "Mana yang Lebih Cuan?" terus-menerus!
-   - description_yt (sertakan 5-7 hashtag Indonesia relevan seperti #NgertiFinansial #EdukasiFinansial #BisnisOnline #Keuangan #Shorts), caption_ig, caption_fb, caption_tiktok.
+10. Copywriting berkinerja tinggi WAJIB di 4 platform:
+   - title_yt: WAJIB MAKSIMAL 52 karakter TOTAL (termasuk "#Shorts" di akhir!) supaya tidak terpotong "..." di HP. WAJIB pakai angka ringkas ("Rp50 Jt", "15 vs 25 Thn") bukan huruf, dan fokus ke kontras/kerugian mengejutkan di 4 kata pertama (contoh: "KPR 15 vs 25 Thn: Uang Hilang Rp300 Jt?! #Shorts", "Iklan Rp1 Jt vs Influencer: Ini Yang Balik Modal #Shorts").
+   - description_yt: Ringkasan angka nyata + keyword pencarian Indonesia (#NgertiFinansial #EdukasiFinansial #TipsKeuangan #Shorts).
+   - caption_ig (WAJIB FORMAT 3 BAGIAN RINGKAS MAKS 300 KARAKTER):
+     * Baris 1: Hot take/pertanyaan relasional dengan angka Rp eksplisit (DILARANG kalimat klise "Bingung mau...", "Simak di video ini", "Tonton sampai habis").
+     * Baris 2: CTA komentar pilihan A vs B atau 1 kata (misal "Lo tim A atau tim B? Ketik jawaban lo di bawah 👇").
+     * Baris 3: Tepat 5 hashtag Indonesia konsisten (#NgertiFinansial + 4 hashtag topik).
+   - caption_fb & caption_tiktok: Hook angka kontras + CTA 1 kata.
 
 Kembalikan HANYA JSON valid dengan struktur:
 {

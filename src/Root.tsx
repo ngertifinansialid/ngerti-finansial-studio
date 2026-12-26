@@ -9,6 +9,7 @@ import { AutoCover, DEFAULT_AUTO_COVER_PROPS } from "./episodes/AutoCover";
 import { CoverPosters } from "./episodes/CoverPosters";
 import { BongkarBisnisReference, DEFAULT_BB_REFERENCE_PROPS } from "./episodes/BongkarBisnisReference";
 import { ClipEpisode, DEFAULT_CLIP_EPISODE_PROPS } from "./episodes/ClipEpisode";
+import { ClipCover, DEFAULT_CLIP_COVER_PROPS } from "./episodes/ClipCover";
 import { MM1_TOTAL_FRAMES } from "./episodes/mm1/data";
 import { MM3_TOTAL_FRAMES } from "./episodes/mm3/data";
 import { JB2_TOTAL_FRAMES } from "./episodes/jb2/data";
@@ -98,6 +99,15 @@ export const RemotionRoot: React.FC = () => {
         calculateMetadata={({ props }) => ({
           durationInFrames: Math.max(120, Number(props.totalFrames || 555)),
         })}
+      />
+      <Composition
+        id="ClipCover"
+        component={ClipCover}
+        durationInFrames={1}
+        fps={VIDEO.fps}
+        width={VIDEO.width}
+        height={VIDEO.height}
+        defaultProps={DEFAULT_CLIP_COVER_PROPS}
       />
     </>
   );

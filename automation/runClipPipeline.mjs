@@ -2,10 +2,10 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
-import { getVideoMetadata, renderMedia, selectComposition } from "@remotion/renderer";
+import { getVideoMetadata, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { loadConfig } from "./config.mjs";
 import { publishToYouTubeShorts } from "./publishers/youtubeShortsPublisher.mjs";
-import { generateAndRenderCover } from "./services/coverGenerator.mjs";
+import { resolveCurated3dProp } from "./services/coverGenerator.mjs";
 import {
   downloadDriveVideoBuffer,
   revokeDrivePublicAccess,
@@ -374,19 +374,19 @@ async function analyzeClipWithGemini(cfg, mp3Path, fileName, durationSec) {
   );
 
   const prompt = `Kamu adalah Chief Editor & Growth Strategist channel YouTube Shorts "Ngerti Finansial ID".
-Tugasmu menganalisis audio klip video finansial berdurasi ${durationSec.toFixed(1)} detik (nama file: "${fileName}") lalu membuat paket transformasi SOP v2.1 (Hook atas, Insight analitik mid-clip untuk nilai transformatif YPP, Subtitle akurat ber-timestamp, Title/Deskripsi SEO #Shorts, & Cover @kalbotau).
+Tugasmu menganalisis audio klip video podcast/edukasi finansial berdurasi ${durationSec.toFixed(1)} detik (nama file: "${fileName}") lalu membuat paket transformasi split-screen SOP v2.1 (Bagian atas = speaker/podcast, Tengah = Topic Anchor putih + Hook kuning kontras, Bawah = Visual/Data Analisa + Subtitle akurat + Cover Shorts).
 
 ATURAN KETAT:
 1. Transkrip subtitle HARUS bahasa Indonesia natural & akurat sesuai ucapan di audio (jangan ngarang kalimat di luar audio!). Pecah jadi potongan singkat 1.5–4 detik di dalam rentang [0, ${durationSec.toFixed(1)}] detik. Gunakan token highlight: {{kata}} untuk fokus kuning, [[kata]] untuk peringatan merah, <<kata>> untuk angka cuan/positif.
-2. "hookHeadline": judul hook tajam <= 62 karakter (NO "Halo guys", langsung konflik/angka/fakta).
-3. "hookAccent": 2 kata kapital singkat (contoh: "WAJIB CATAT!", "JANGAN FOMO!", "FAKTA KERAS!").
-4. "topSeriesTag": misal "NGERTI SAHAM • CLIP" atau "NGERTI BISNIS • CLIP" atau "NGERTI UANG • CLIP".
-5. "insightText": 1 kalimat analisa tajam "Ngerti Finansial" <= 105 karakter yang menjelaskan implikasi praktis bagi audiens.
-6. "title_yt": judul high-CTR <= 52 karakter WAJIB mengandung "#Shorts" di akhir!
-7. "description_yt": 2 kalimat ringkasan + 1 pertanyaan pemicu komen + hashtag (#Shorts #NgertiFinansial #NgertiSaham #Investasi #LiterasiKeuangan).
-8. "coverHeadlineTop": 2-3 kata pendek untuk baris putih atas cover.
-9. "coverHeadlinePill": 2-3 kata punchline untuk pill kuning cover.
-10. "coverCallout": maksimal 2 kata badge merah cover (contoh: "AWAS FOMO!").
+2. "topicAnchor": 1-3 kata KAPITAL pendek sebagai judul utama putih di tengah split-screen (contoh: "PROBABILITAS SAHAM", "PANIK MSCI?", "MARGIN CALL!").
+3. "hookHeadline": hook punchline KAPITAL berwarna kuning tepat di bawah topicAnchor, maksimal 56 karakter (contoh: "MASUK TANPA HITUNG RISIKO? INI AKIBATNYA!").
+4. "hookAccent": 2 kata kapital singkat (contoh: "WAJIB CATAT!", "JANGAN FOMO!").
+5. "topSeriesTag": misal "NGERTI SAHAM" atau "NGERTI BISNIS" atau "NGERTI UANG".
+6. "insightText": 1 kalimat analisa tajam "Ngerti Finansial" <= 105 karakter yang menjelaskan implikasi praktis bagi audiens.
+7. "bottomStats": array berisi TEPAT 2 baris ringkasan perbandingan singkat untuk kartu data di bawah visual, misal [{"label":"Asal FOMO","value":"-35% RUNGKAD","highlight":false},{"label":"Hitung Risiko","value":"+18% STABIL","highlight":true}].
+8. "title_yt": judul high-CTR <= 52 karakter WAJIB mengandung "#Shorts" di akhir!
+9. "description_yt": 2 kalimat ringkasan + 1 pertanyaan pemicu komen + hashtag (#Shorts #NgertiFinansial #NgertiSaham #Investasi #LiterasiKeuangan).
+10. "coverCallout": maksimal 2 kata badge kuning (contoh: "WIN RATE REAL!").
 11. "illustration": pilih SATU: "stock_invest", "money_rupiah", "coins", "chart_growth", "credit_card", "bank", "person_think", "house", "car", "shop".
 12. "reactionIcon": pilih SATU: "idea", "fire", "money_fly", "arrow_up", "arrow_down", "emoji_shock", "warning".
 13. "outroCtaLine1": pertanyaan singkat 4-7 kata untuk komentar audiens.
@@ -397,14 +397,25 @@ KEMBALIKAN STRICT JSON SAJA (tanpa markdown fence).`;
   const responseSchema = {
     type: "OBJECT",
     properties: {
+      topicAnchor: { type: "STRING" },
       hookHeadline: { type: "STRING" },
       hookAccent: { type: "STRING" },
       topSeriesTag: { type: "STRING" },
       insightText: { type: "STRING" },
+      bottomStats: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            label: { type: "STRING" },
+            value: { type: "STRING" },
+            highlight: { type: "BOOLEAN" },
+          },
+          required: ["label", "value"],
+        },
+      },
       title_yt: { type: "STRING" },
       description_yt: { type: "STRING" },
-      coverHeadlineTop: { type: "STRING" },
-      coverHeadlinePill: { type: "STRING" },
       coverCallout: { type: "STRING" },
       illustration: { type: "STRING" },
       reactionIcon: { type: "STRING" },
@@ -424,14 +435,14 @@ KEMBALIKAN STRICT JSON SAJA (tanpa markdown fence).`;
       },
     },
     required: [
+      "topicAnchor",
       "hookHeadline",
       "hookAccent",
       "topSeriesTag",
       "insightText",
+      "bottomStats",
       "title_yt",
       "description_yt",
-      "coverHeadlineTop",
-      "coverHeadlinePill",
       "coverCallout",
       "illustration",
       "reactionIcon",
@@ -581,11 +592,13 @@ export async function runClipPipeline(cliFlags = parseCliFlags(process.argv)) {
   const rawDownloadPath = path.join(cfg.tempDir, `${slug}_raw${path.extname(sourceFile.name) || ".mp4"}`);
   const clipPublicRel = `auto/clip_${slug}_${ts}.mp4`;
   const clipPublicAbs = path.resolve(process.cwd(), "public", clipPublicRel);
+  const speakerRel = `auto/speaker_${slug}_${ts}.jpg`;
+  const speakerAbs = path.resolve(process.cwd(), "public", speakerRel);
   const mp3AudioPath = path.join(cfg.tempDir, `${slug}_${ts}.mp3`);
   const outroWavRel = `auto/outro_${slug}_${ts}.wav`;
   const outroWavAbs = path.resolve(process.cwd(), "public", outroWavRel);
   const renderedMp4Path = path.join(cfg.tempDir, `rendered_${slug}_${ts}.mp4`);
-  let renderedCoverPath = "";
+  const renderedCoverPath = path.join(cfg.tempDir, `cover_${slug}_${ts}.png`);
 
   try {
     // 1. Download source clip & normalize with bundled ffmpeg for crash-proof OffthreadVideo
@@ -633,6 +646,20 @@ export async function runClipPipeline(cliFlags = parseCliFlags(process.argv)) {
     const isLandscape = (meta.width || 1080) > (meta.height || 1920);
     log("CLIPPER", `Metadata klip ternormalisasi: ${meta.width}x${meta.height}, durasi=${clipDurationSec.toFixed(1)}s, landscape=${isLandscape}`);
 
+    // Extract clear podcast speaker frame (~25% mark) for Split-Screen ClipCover thumbnail
+    let extractedSpeakerRel = "";
+    try {
+      const grabSec = Math.max(0.5, Math.min(clipDurationSec - 0.5, clipDurationSec * 0.25));
+      execFileSync(
+        ffmpegBin,
+        ["-y", "-ss", grabSec.toFixed(2), "-i", clipPublicAbs, "-frames:v", "1", "-q:v", "2", speakerAbs],
+        { stdio: "pipe" }
+      );
+      if (fs.existsSync(speakerAbs)) extractedSpeakerRel = speakerRel;
+    } catch (e) {
+      log("CLIPPER", `Peringatan gagal ekstrak frame speaker: ${e.message}`);
+    }
+
     // 2. Analyze audio with Gemini Multimodal -> hook, insight, subtitles, SEO copy
     const analysis = await analyzeClipWithGemini(cfg, mp3AudioPath, sourceFile.name, clipDurationSec);
     const finalTitleYt = normalizeTitleShorts(analysis.title_yt);
@@ -640,7 +667,7 @@ export async function runClipPipeline(cliFlags = parseCliFlags(process.argv)) {
     // 3. Generate optional Outro CTA TTS voice (never fatal if TTS quota depleted)
     const generatedOutroPath = await generateOutroTtsOptional(cfg, analysis.outroVoText, outroWavAbs);
 
-    // 4. Build fresh Remotion bundle (after public/auto assets exist) & render ClipEpisode MP4 + AutoCover PNG
+    // 4. Build fresh Remotion bundle (after public/auto assets exist) & render ClipEpisode MP4 + ClipCover PNG
     const serveUrl = await bundle({
       entryPoint: path.resolve(process.cwd(), "src", "index.ts"),
       webpackOverride: (c) => c,
@@ -648,19 +675,25 @@ export async function runClipPipeline(cliFlags = parseCliFlags(process.argv)) {
     const totalFrames = clipDurationFrames + OUTRO_FRAMES;
     const insightStartFrame = Math.round(clipDurationFrames * 0.42);
     const insightDurationFrames = Math.max(120, Math.round(clipDurationFrames * 0.36));
+    const bottomImageRel =
+      resolveCurated3dProp(`${finalTitleYt} ${analysis.topicAnchor || ""}`, analysis.illustration) ||
+      "ref_props/stamp_coins.jpg";
 
     const clipProps = {
       videoFile: clipPublicRel,
+      bottomImageFile: bottomImageRel,
       isLandscape,
       clipDurationFrames,
       outroStartFrame: clipDurationFrames,
       totalFrames,
-      topSeriesTag: analysis.topSeriesTag || "NGERTI FINANSIAL • CLIP",
+      topSeriesTag: analysis.topSeriesTag || "NGERTI SAHAM",
+      topicAnchor: analysis.topicAnchor || finalTitleYt.replace(/#Shorts/i, "").trim(),
       hookHeadline: analysis.hookHeadline || finalTitleYt.replace(/#Shorts/i, "").trim(),
       hookAccent: analysis.hookAccent || "WAJIB TAU!",
       insightText: analysis.insightText || "Pahami logika risiko & peluangnya sebelum ambil keputusan.",
       insightStartFrame,
       insightDurationFrames,
+      bottomStats: Array.isArray(analysis.bottomStats) ? analysis.bottomStats.slice(0, 3) : [],
       illustration: analysis.illustration || "stock_invest",
       reactionIcon: analysis.reactionIcon || "idea",
       subtitles: normalizeSubtitlesToFrames(analysis.subtitles, clipDurationFrames),
@@ -685,22 +718,32 @@ export async function runClipPipeline(cliFlags = parseCliFlags(process.argv)) {
       concurrency: cfg.remotionConcurrency || 2,
     });
 
-    // Cover thumbnail uses AutoCover with curated stock_invest SVG fallback (no broken Pexels/429 dependency)
-    const coverRes = await generateAndRenderCover({
-      cfg,
-      topicRow: { topic_id: clipId, topic_title: finalTitleYt },
-      blueprint: {
-        seriesType: "jebakan",
-        seriesTitle: analysis.topSeriesTag || "NGERTI SAHAM",
-        caseTitle: analysis.coverHeadlineTop || "WAJIB TAU,",
-        coverHeadlineTop: analysis.coverHeadlineTop || "WAJIB TAU,",
-        coverHeadlinePill: analysis.coverHeadlinePill || "fakta sebenarnya",
-        coverCallout: analysis.coverCallout || "CEK DATA!",
-        scenes: [{ leftIllustration: analysis.illustration || "stock_invest", rightIcon: analysis.reactionIcon || "idea" }],
-      },
+    // Split-screen ClipCover PNG (extracted speaker top + contextual finance visual & bold center text bottom)
+    const coverProps = {
+      speakerImageFile: extractedSpeakerRel,
+      bottomImageFile: bottomImageRel,
+      topicAnchor: clipProps.topicAnchor,
+      hookYellow: clipProps.hookHeadline,
+      seriesTag: clipProps.topSeriesTag,
+      illustration: clipProps.illustration,
+      reactionIcon: clipProps.reactionIcon,
+      calloutText: analysis.coverCallout || "WAJIB TAU!",
+      bottomStats: clipProps.bottomStats,
+    };
+    const coverComp = await selectComposition({
       serveUrl,
+      id: "ClipCover",
+      inputProps: coverProps,
     });
-    renderedCoverPath = coverRes.localCoverPath;
+    await renderStill({
+      composition: coverComp,
+      serveUrl,
+      frame: 0,
+      output: renderedCoverPath,
+      imageFormat: "png",
+      inputProps: coverProps,
+    });
+    log("COVER", `Split-Screen ClipCover PNG selesai dirender: ${renderedCoverPath}`);
 
     // 5. Upload transformed video + cover to Drive output folder
     const videoDrive = await uploadVideoToDrive({ cfg, localFilePath: renderedMp4Path, topicId: clipId });
@@ -743,7 +786,7 @@ export async function runClipPipeline(cliFlags = parseCliFlags(process.argv)) {
     log("CLIPPER", `Selesai! ${clipId} -> ${ytRes.status} (${ytRes.url || "N/A"})`);
     return { status: "Completed", clipId, ytRes, scheduledAt };
   } finally {
-    for (const p of [rawDownloadPath, clipPublicAbs, mp3AudioPath, outroWavAbs, renderedMp4Path, renderedCoverPath]) {
+    for (const p of [rawDownloadPath, clipPublicAbs, speakerAbs, mp3AudioPath, outroWavAbs, renderedMp4Path, renderedCoverPath]) {
       if (p && fs.existsSync(p)) {
         try {
           fs.unlinkSync(p);

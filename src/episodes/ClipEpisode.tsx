@@ -2,6 +2,7 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
+  Img,
   OffthreadVideo,
   Sequence,
   interpolate,
@@ -19,12 +20,15 @@ import {
 import { NFOutro } from "../shared/EditorialElements";
 import { ReactionBadge, TopicIllustration } from "../shared/EditorialIllustrations";
 import { COLORS, FONT_MONO, FONT_SANS, SubtitleCue } from "../shared/theme";
+import type { ClipCoverStatRow } from "./ClipCover";
 
 export type ClipEpisodeProps = {
   /** Relative path inside `public/` (resolved via `staticFile(videoFile)`), optional for static studio previews */
   videoFile?: string;
-  /** True for 16:9 / horizontal source videos; renders blur-fill backdrop + framed 16:9 cinema box */
-  isLandscape: boolean;
+  /** Optional contextual photo relative to `public/` rendered with slow zoom on bottom half */
+  bottomImageFile?: string;
+  /** Legacy flag kept for metadata compatibility; split-screen supports both 16:9 & 9:16 cleanly */
+  isLandscape?: boolean;
   /** Duration of the main trimmed source clip in frames */
   clipDurationFrames: number;
   /** Frame where mandatory NFOutro starts (typically equals clipDurationFrames) */
@@ -33,16 +37,20 @@ export type ClipEpisodeProps = {
   totalFrames: number;
   /** Brand header tag, e.g. "NGERTI SAHAM • CLIP" */
   topSeriesTag: string;
-  /** Main top hook banner headline (rendered immediately at frame 0, punchy & <= 65 chars) */
+  /** Short bold uppercase subject anchor on center seam, e.g. "PROBABILITAS SAHAM" */
+  topicAnchor?: string;
+  /** Main yellow hook banner headline across split seam (rendered at 0.0s!) */
   hookHeadline: string;
-  /** Highlight badge text above/beside hook headline, e.g. "FAKTA PAHIT!" */
-  hookAccent: string;
+  /** Optional top corner accent pill, e.g. "WAJIB CATAT!" */
+  hookAccent?: string;
   /** Transformative mid-clip analytical takeaway popup text */
   insightText: string;
   /** Frame when mid-clip NF analytical insight card pops in */
   insightStartFrame: number;
   /** How many frames the mid-clip insight card stays visible */
   insightDurationFrames: number;
+  /** Optional financial comparison/data rows displayed on bottom half */
+  bottomStats?: ClipCoverStatRow[];
   /** Topic illustration key from EditorialIllustrations */
   illustration: string;
   /** Expressive reaction icon from EditorialIllustrations */
@@ -58,17 +66,23 @@ export type ClipEpisodeProps = {
 
 export const DEFAULT_CLIP_EPISODE_PROPS: ClipEpisodeProps = {
   videoFile: "",
+  bottomImageFile: "ref_props/stamp_coins.jpg",
   isLandscape: true,
   clipDurationFrames: 450,
   outroStartFrame: 450,
   totalFrames: 555,
-  topSeriesTag: "NGERTI FINANSIAL • CLIP",
-  hookHeadline: "Jangan Asal Masuk Saham Cuma Modal Ikut-Ikutan FOMO!",
+  topSeriesTag: "NGERTI SAHAM • CLIP",
+  topicAnchor: "PROBABILITAS SAHAM",
+  hookHeadline: "MASUK TANPA HITUNG RISIKO? INI AKIBATNYA!",
   hookAccent: "WAJIB CATAT!",
   insightText:
     "Investor pro selalu hitung Risk/Reward & batas rugi maksimal sebelum klik beli.",
   insightStartFrame: 150,
   insightDurationFrames: 180,
+  bottomStats: [
+    { label: "Masuk Asal FOMO", value: "-35% RUNGKAD" },
+    { label: "Hitung Risk/Reward", value: "+18% KONSISTEN", highlight: true },
+  ],
   illustration: "stock_invest",
   reactionIcon: "idea",
   subtitles: [
@@ -94,11 +108,12 @@ export const DEFAULT_CLIP_EPISODE_PROPS: ClipEpisodeProps = {
 };
 
 /**
- * Ngerti Finansial Clipper Composition (SOP v2.1)
- * Transforms external landscape (16:9) or vertical (9:16) finance clips into
- * transformative, branded YouTube Shorts with 0.0s immediate Hook banner,
- * mid-clip NF analytical insight + illustration popup, highlighted subtitles,
- * subtle BGM continuity, and mandatory NFOutro CTA.
+ * Ngerti Finansial Split-Screen Podcast Clipper Composition (SOP v2.1)
+ * Matches high-CTR split-screen Shorts visual architecture:
+ * - Top 45% (y=0..865): Live Podcast Speaker Clip (face-centered crop for 16:9 & 9:16)
+ * - Center Split Seam (y~700..960): Bold White Topic Anchor + Bold NF Yellow Hook Headline
+ * - Bottom 55% (y=865..1920): Contextual B-Roll / Finance Stage + Data Card / Analisa NF Card + Subtitles
+ * - Final 3.5s: Mandatory NFOutro CTA + Official Logo
  */
 export const ClipEpisode: React.FC<ClipEpisodeProps> = (rawProps) => {
   const frame = useCurrentFrame();
@@ -114,15 +129,24 @@ export const ClipEpisode: React.FC<ClipEpisodeProps> = (rawProps) => {
   const totalFrames = Math.max(outroStart + 90, props.totalFrames || outroStart + 105);
   const resolvedVideoSrc = props.videoFile ? staticFile(props.videoFile) : "";
 
+  const anchorText = String(props.topicAnchor || props.topSeriesTag || "NGERTI FINANSIAL").toUpperCase();
+  const yellowText = String(props.hookHeadline || "").toUpperCase();
+
+  const anchorFontSize =
+    anchorText.length > 20 ? 58 : anchorText.length > 14 ? 68 : 78;
+  const yellowFontSize =
+    yellowText.length > 56 ? 34 : yellowText.length > 38 ? 40 : 46;
+
   const hookEnter = spring({
     frame,
     fps,
-    config: { damping: 16, stiffness: 180 },
+    config: { damping: 16, stiffness: 185 },
   });
-  const hookY = interpolate(hookEnter, [0, 1], [-18, 0]);
 
-  const hookFontSize =
-    props.hookHeadline.length > 62 ? 33 : props.hookHeadline.length > 46 ? 37 : 42;
+  const bottomZoom = interpolate(frame, [0, clipFrames], [1.0, 1.08], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
 
   const isInsightActive =
     Boolean(props.insightText) &&
@@ -138,7 +162,7 @@ export const ClipEpisode: React.FC<ClipEpisodeProps> = (rawProps) => {
   });
 
   return (
-    <AbsoluteFill style={{ backgroundColor: COLORS.xrayBg, overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: COLORS.dark, overflow: "hidden" }}>
       {/* Subtle NF BGM bed across clip + gentle outro swell */}
       <SignatureBGM
         outroStartFrame={outroStart}
@@ -146,398 +170,360 @@ export const ClipEpisode: React.FC<ClipEpisodeProps> = (rawProps) => {
         baseVolume={0.032}
       />
 
-      {/* MAIN TRANSFORMED CLIP SECTION */}
+      {/* MAIN SPLIT-SCREEN TRANSFORMED CLIP SECTION */}
       <Sequence from={0} durationInFrames={outroStart}>
-        <AbsoluteFill style={{ backgroundColor: COLORS.xrayBg, overflow: "hidden" }}>
-          <GridBackground xray />
-
-          {/* VIDEO LAYER */}
-          {props.isLandscape ? (
-            <>
-              {/* Ambient blurred backdrop so 16:9 clip feels cinematic on 9:16 */}
-              {resolvedVideoSrc ? (
-                <AbsoluteFill
-                  style={{
-                    filter: "blur(28px) brightness(0.28) saturate(1.15)",
-                    transform: "scale(1.18)",
-                  }}
-                >
-                  <OffthreadVideo
-                    src={resolvedVideoSrc}
-                    muted
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                </AbsoluteFill>
-              ) : (
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    background:
-                      "radial-gradient(circle at 50% 42%, rgba(56,189,248,0.18), rgba(6,24,44,0.92) 72%)",
-                  }}
-                />
-              )}
-
-              {/* Crisp Framed 16:9 Player Window */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: 404,
-                  left: 36,
-                  width: 1008,
-                  height: 567,
-                  borderRadius: 24,
-                  overflow: "hidden",
-                  border: `4px solid ${COLORS.yellow}`,
-                  backgroundColor: COLORS.dark,
-                  boxShadow:
-                    "0 12px 0 #05080F, 0 28px 60px rgba(0,0,0,0.65)",
-                  zIndex: 8,
-                }}
-              >
-                {resolvedVideoSrc ? (
-                  <OffthreadVideo
-                    src={resolvedVideoSrc}
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background:
-                        "linear-gradient(135deg, #0B1B30 0%, #06182C 100%)",
-                      gap: 12,
-                    }}
-                  >
-                    <svg viewBox="-115 -95 230 190" style={{ width: 220, height: 180 }}>
-                      <TopicIllustration type={props.illustration} xray />
-                    </svg>
-                    <div
-                      style={{
-                        fontFamily: FONT_MONO,
-                        fontSize: 20,
-                        fontWeight: 800,
-                        color: COLORS.xrayCyan,
-                        letterSpacing: "0.14em",
-                      }}
-                    >
-                      16:9 SOURCE CLIP PREVIEW
-                    </div>
-                  </div>
-                )}
-
-                {/* Subtle corner watermark inside 16:9 frame */}
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 16,
-                    left: 16,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    backgroundColor: "rgba(6,24,44,0.88)",
-                    border: `2px solid ${COLORS.xrayCyan}`,
-                    borderRadius: 999,
-                    padding: "6px 14px",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: "50%",
-                      backgroundColor: COLORS.red,
-                    }}
-                  />
-                  <span
-                    style={{
-                      fontFamily: FONT_MONO,
-                      fontSize: 16,
-                      fontWeight: 800,
-                      color: COLORS.white,
-                      letterSpacing: "0.08em",
-                    }}
-                  >
-                    NGERTI FINANSIAL
-                  </span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* 9:16 Vertical Full-Bleed Source Clip */}
-              {resolvedVideoSrc ? (
-                <AbsoluteFill>
-                  <OffthreadVideo
-                    src={resolvedVideoSrc}
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                </AbsoluteFill>
-              ) : (
-                <AbsoluteFill
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <svg viewBox="-115 -95 230 190" style={{ width: 320, height: 260 }}>
-                    <TopicIllustration type={props.illustration} xray scale={1.3} />
-                  </svg>
-                </AbsoluteFill>
-              )}
-
-              {/* Readability Top & Bottom Gradient Scrims */}
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background:
-                    "linear-gradient(to bottom, rgba(6,24,44,0.90) 0%, rgba(6,24,44,0.52) 19%, rgba(6,24,44,0) 32%, rgba(6,24,44,0) 70%, rgba(6,24,44,0.86) 100%)",
-                  pointerEvents: "none",
-                  zIndex: 6,
-                }}
-              />
-            </>
-          )}
-
-          {/* TOP BRAND & HOOK HEADER (0.0s Immediate Safe Zone: y=46..365px) */}
+        <AbsoluteFill style={{ backgroundColor: COLORS.dark, overflow: "hidden" }}>
+          {/* TOP HALF (45%, y=0..865): LIVE SPEAKER PODCAST CLIP */}
           <div
             style={{
               position: "absolute",
-              top: 48,
-              left: 36,
-              right: 36,
-              zIndex: 20,
-              display: "flex",
-              flexDirection: "column",
-              gap: 16,
-              transform: `translateY(${hookY}px)`,
+              top: 0,
+              left: 0,
+              width: 1080,
+              height: 865,
+              overflow: "hidden",
+              backgroundColor: "#0E2238",
             }}
           >
-            {/* Brand Pill Row */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <NFLogoBadge size={54} xray />
-                <div
-                  style={{
-                    backgroundColor: COLORS.yellow,
-                    color: COLORS.dark,
-                    border: `2.5px solid ${COLORS.dark}`,
-                    borderRadius: 999,
-                    padding: "7px 18px",
-                    fontFamily: FONT_MONO,
-                    fontSize: 19,
-                    fontWeight: 800,
-                    letterSpacing: "0.08em",
-                    boxShadow: "0 4px 0 #05080F",
-                  }}
-                >
-                  {props.topSeriesTag}
-                </div>
-              </div>
-
+            {resolvedVideoSrc ? (
+              <OffthreadVideo
+                src={resolvedVideoSrc}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: "center 22%",
+                }}
+              />
+            ) : (
               <div
                 style={{
-                  backgroundColor: COLORS.red,
-                  color: COLORS.white,
-                  border: `2.5px solid ${COLORS.white}`,
-                  borderRadius: 12,
-                  padding: "7px 16px",
-                  fontFamily: FONT_MONO,
-                  fontSize: 18,
-                  fontWeight: 800,
-                  letterSpacing: "0.08em",
-                  boxShadow: "0 4px 0 #05080F",
-                  flexShrink: 0,
+                  width: "100%",
+                  height: "100%",
+                  position: "relative",
+                  background:
+                    "linear-gradient(155deg, #102D49 0%, #0A1E33 65%, #061220 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                {props.hookAccent || "WAJIB TAU!"}
-              </div>
-            </div>
-
-            {/* Bounded Top Hook Card (zero-overflow flex/clamp box) */}
-            <div
-              style={{
-                backgroundColor: "rgba(11,15,23,0.94)",
-                border: `3px solid ${COLORS.xrayCyan}`,
-                borderLeft: `12px solid ${COLORS.yellow}`,
-                borderRadius: 18,
-                padding: "18px 24px",
-                boxShadow:
-                  "0 8px 0 rgba(5,8,15,0.85), 0 18px 36px rgba(0,0,0,0.45)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 16,
-                maxHeight: 190,
-                overflow: "hidden",
-                boxSizing: "border-box",
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: FONT_SANS,
-                  fontSize: hookFontSize,
-                  fontWeight: 800,
-                  color: COLORS.white,
-                  lineHeight: 1.18,
-                  letterSpacing: "-0.015em",
-                  wordBreak: "break-word",
-                  flex: 1,
-                }}
-              >
-                {props.hookHeadline}
-              </div>
-
-              {/* Expressive animated badge inside top card */}
-              <div style={{ width: 72, height: 72, flexShrink: 0 }}>
-                <svg viewBox="-46 -46 92 92" style={{ width: 72, height: 72 }}>
-                  <ReactionBadge type={props.reactionIcon || "idea"} x={0} y={0} scale={0.95} />
+                <GridBackground xray />
+                <svg viewBox="-115 -95 230 190" style={{ width: 250, height: 205, zIndex: 4 }}>
+                  <TopicIllustration type="camera_studio" xray scale={1.15} />
                 </svg>
               </div>
+            )}
+
+            {/* Compact Top-Right NF Brand Pill (y=268 sits safely inside Shorts 3:4 grid & away from YT player bar) */}
+            <div
+              style={{
+                position: "absolute",
+                top: 268,
+                right: 28,
+                zIndex: 25,
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                backgroundColor: "rgba(11,15,23,0.88)",
+                border: `2.5px solid ${COLORS.yellow}`,
+                borderRadius: 999,
+                padding: "5px 16px 5px 6px",
+                boxShadow: "0 4px 16px rgba(0,0,0,0.55)",
+              }}
+            >
+              <NFLogoBadge size={40} />
+              <span
+                style={{
+                  fontFamily: FONT_MONO,
+                  fontSize: 17,
+                  fontWeight: 800,
+                  color: COLORS.yellow,
+                  letterSpacing: "0.08em",
+                }}
+              >
+                {props.topSeriesTag || "NGERTI SAHAM • CLIP"}
+              </span>
             </div>
           </div>
 
-          {/* TRANSFORMATIVE MID-CLIP NF ANALYTICAL INSIGHT CARD */}
-          {isInsightActive && (
+          {/* BOTTOM HALF (55%, y=865..1920): CONTEXTUAL VISUAL + DATA / INSIGHT */}
+          <div
+            style={{
+              position: "absolute",
+              top: 865,
+              left: 0,
+              width: 1080,
+              height: 1055,
+              overflow: "hidden",
+              backgroundColor: COLORS.xrayBg,
+            }}
+          >
+            <GridBackground xray />
+
+            {props.bottomImageFile ? (
+              <Img
+                src={staticFile(props.bottomImageFile)}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: "center center",
+                  filter: "brightness(0.42) contrast(1.08)",
+                  transform: `scale(${bottomZoom})`,
+                }}
+              />
+            ) : null}
+
             <div
               style={{
                 position: "absolute",
-                top: props.isLandscape ? 1005 : undefined,
-                bottom: props.isLandscape ? undefined : 320,
-                left: 36,
-                right: 36,
-                zIndex: 24,
-                opacity: insightEnter,
-                transform: `translateY(${interpolate(insightEnter, [0, 1], [24, 0])}px) scale(${interpolate(insightEnter, [0, 1], [0.96, 1])})`,
+                inset: 0,
+                background:
+                  "radial-gradient(circle at 50% 42%, rgba(56,189,248,0.16) 0%, rgba(6,24,44,0.88) 76%)",
+              }}
+            />
+
+            {/* Visual Content Stage above Subtitle safe zone */}
+            <div
+              style={{
+                position: "relative",
+                zIndex: 10,
+                padding: "160px 44px 260px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 18,
               }}
             >
-              <div
-                style={{
-                  backgroundColor: "rgba(255,255,255,0.97)",
-                  border: `3.5px solid ${COLORS.dark}`,
-                  borderRadius: 22,
-                  padding: "18px 24px",
-                  boxShadow: "0 8px 0 #05080F, 0 22px 44px rgba(0,0,0,0.45)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 18,
-                  boxSizing: "border-box",
-                  maxHeight: 230,
-                  overflow: "hidden",
-                }}
-              >
+              {isInsightActive ? (
+                /* Mid-clip Transformative NF Analisa Card */
                 <div
                   style={{
-                    width: 112,
-                    height: 96,
-                    borderRadius: 16,
-                    backgroundColor: "#F1F5F9",
-                    border: `2.5px solid ${COLORS.dark}`,
+                    width: "100%",
+                    maxWidth: 960,
+                    backgroundColor: "rgba(255,255,255,0.97)",
+                    border: `4px solid ${COLORS.dark}`,
+                    borderRadius: 24,
+                    padding: "22px 28px",
+                    boxShadow: "0 10px 0 #05080F, 0 24px 48px rgba(0,0,0,0.55)",
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
+                    gap: 20,
+                    opacity: insightEnter,
+                    transform: `translateY(${interpolate(insightEnter, [0, 1], [24, 0])}px) scale(${interpolate(insightEnter, [0, 1], [0.96, 1])})`,
+                    boxSizing: "border-box",
                   }}
                 >
-                  <svg viewBox="-115 -95 230 190" style={{ width: 102, height: 86 }}>
-                    <TopicIllustration type={props.illustration || "stock_invest"} />
-                  </svg>
+                  <div
+                    style={{
+                      width: 132,
+                      height: 112,
+                      borderRadius: 18,
+                      backgroundColor: "#F1F5F9",
+                      border: `2.5px solid ${COLORS.dark}`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <svg viewBox="-115 -95 230 190" style={{ width: 120, height: 100 }}>
+                      <TopicIllustration type={props.illustration || "stock_invest"} />
+                    </svg>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: "inline-block",
+                        backgroundColor: COLORS.yellow,
+                        color: COLORS.dark,
+                        border: `2px solid ${COLORS.dark}`,
+                        borderRadius: 8,
+                        padding: "4px 14px",
+                        fontFamily: FONT_MONO,
+                        fontSize: 17,
+                        fontWeight: 800,
+                        letterSpacing: "0.08em",
+                        marginBottom: 8,
+                      }}
+                    >
+                      ANALISA NGERTI FINANSIAL
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: FONT_SANS,
+                        fontSize: props.insightText.length > 85 ? 25 : 29,
+                        fontWeight: 800,
+                        color: COLORS.dark,
+                        lineHeight: 1.24,
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      {props.insightText}
+                    </div>
+                  </div>
                 </div>
+              ) : (
+                /* Default Opening/Visual Stage: Topic Illustration + Comparison Data Card */
+                <>
+                  <div
+                    style={{
+                      backgroundColor: "rgba(255,255,255,0.96)",
+                      border: `3.5px solid ${COLORS.dark}`,
+                      borderRadius: 24,
+                      padding: "14px 22px",
+                      boxShadow: "0 8px 0 #05080F, 0 18px 36px rgba(0,0,0,0.5)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 14,
+                    }}
+                  >
+                    <svg viewBox="-115 -95 230 190" style={{ width: 175, height: 145 }}>
+                      <TopicIllustration type={props.illustration || "stock_invest"} />
+                    </svg>
+                    <svg viewBox="-46 -46 92 92" style={{ width: 78, height: 78 }}>
+                      <ReactionBadge type={props.reactionIcon || "idea"} x={0} y={0} />
+                    </svg>
+                  </div>
 
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      display: "inline-block",
-                      backgroundColor: COLORS.yellow,
-                      color: COLORS.dark,
-                      border: `2px solid ${COLORS.dark}`,
-                      borderRadius: 8,
-                      padding: "3px 12px",
-                      fontFamily: FONT_MONO,
-                      fontSize: 16,
-                      fontWeight: 800,
-                      letterSpacing: "0.08em",
-                      marginBottom: 8,
-                    }}
-                  >
-                    ANALISA NGERTI FINANSIAL
-                  </div>
-                  <div
-                    style={{
-                      fontFamily: FONT_SANS,
-                      fontSize: props.insightText.length > 85 ? 24 : 28,
-                      fontWeight: 800,
-                      color: COLORS.dark,
-                      lineHeight: 1.24,
-                      wordBreak: "break-word",
-                    }}
-                  >
-                    {props.insightText}
-                  </div>
-                </div>
-              </div>
+                  {props.bottomStats && props.bottomStats.length > 0 && (
+                    <div
+                      style={{
+                        width: "100%",
+                        maxWidth: 880,
+                        backgroundColor: "rgba(11,15,23,0.94)",
+                        border: `3px solid ${COLORS.xrayCyan}`,
+                        borderRadius: 20,
+                        padding: "14px 22px",
+                        boxShadow: "0 10px 28px rgba(0,0,0,0.6)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 10,
+                      }}
+                    >
+                      {props.bottomStats.slice(0, 3).map((row, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 12,
+                            padding: "10px 16px",
+                            borderRadius: 12,
+                            backgroundColor: row.highlight
+                              ? COLORS.yellow
+                              : "rgba(255,255,255,0.08)",
+                            border: row.highlight
+                              ? `2px solid ${COLORS.dark}`
+                              : "1px solid rgba(125,211,252,0.22)",
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontFamily: FONT_SANS,
+                              fontSize: 25,
+                              fontWeight: 800,
+                              color: row.highlight ? COLORS.dark : COLORS.white,
+                            }}
+                          >
+                            {row.label}
+                          </span>
+                          <span
+                            style={{
+                              fontFamily: FONT_MONO,
+                              fontSize: 24,
+                              fontWeight: 800,
+                              color: row.highlight ? COLORS.dark : COLORS.red,
+                            }}
+                          >
+                            {row.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
-          )}
+          </div>
 
-          {/* Landscape Visual Companion Pill before Insight appears (so 16:9 never feels empty below frame) */}
-          {props.isLandscape && !isInsightActive && (
+          {/* CENTER SPLIT GRADIENT SCRIM + BOLD TWO-LINE HOOK TYPOGRAPHY */}
+          <div
+            style={{
+              position: "absolute",
+              top: 635,
+              left: 0,
+              width: 1080,
+              height: 410,
+              background:
+                "linear-gradient(to bottom, rgba(11,15,23,0) 0%, rgba(11,15,23,0.90) 38%, rgba(11,15,23,0.96) 58%, rgba(11,15,23,0) 100%)",
+              zIndex: 22,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "0 42px",
+              boxSizing: "border-box",
+              textAlign: "center",
+              transform: `scale(${interpolate(hookEnter, [0, 1], [0.96, 1])})`,
+            }}
+          >
             <div
               style={{
-                position: "absolute",
-                top: 1010,
-                left: 36,
-                right: 36,
-                zIndex: 18,
-                display: "flex",
-                justifyContent: "center",
+                fontFamily: FONT_SANS,
+                fontSize: anchorFontSize,
+                fontWeight: 800,
+                color: COLORS.white,
+                lineHeight: 1.06,
+                letterSpacing: "-0.02em",
+                textTransform: "uppercase",
+                textShadow:
+                  "0 4px 0 #05080F, -3px -3px 0 #05080F, 3px -3px 0 #05080F, -3px 3px 0 #05080F, 3px 3px 0 #05080F, 0 10px 26px rgba(0,0,0,0.95)",
+                maxWidth: 990,
+                wordBreak: "break-word",
               }}
             >
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 14,
-                  backgroundColor: "rgba(6,24,44,0.88)",
-                  border: `2px solid ${COLORS.xrayCyan}`,
-                  borderRadius: 16,
-                  padding: "12px 24px",
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
-                }}
-              >
-                <svg viewBox="-115 -95 230 190" style={{ width: 64, height: 54 }}>
-                  <TopicIllustration type={props.illustration || "stock_invest"} xray />
-                </svg>
-                <span
-                  style={{
-                    fontFamily: FONT_MONO,
-                    fontSize: 20,
-                    fontWeight: 800,
-                    color: COLORS.xrayGlow,
-                    letterSpacing: "0.06em",
-                  }}
-                >
-                  SIMAK POIN PENTINGNYA SAMPAI HABIS ↓
-                </span>
-              </div>
+              {anchorText}
             </div>
-          )}
+            <div
+              style={{
+                marginTop: 10,
+                fontFamily: FONT_SANS,
+                fontSize: yellowFontSize,
+                fontWeight: 800,
+                color: COLORS.yellow,
+                lineHeight: 1.15,
+                letterSpacing: "-0.01em",
+                textTransform: "uppercase",
+                textShadow:
+                  "0 3px 0 #05080F, -2.5px -2.5px 0 #05080F, 2.5px -2.5px 0 #05080F, -2.5px 2.5px 0 #05080F, 2.5px 2.5px 0 #05080F, 0 8px 20px rgba(0,0,0,0.95)",
+                maxWidth: 980,
+                wordBreak: "break-word",
+              }}
+            >
+              {yellowText}
+            </div>
+          </div>
 
-          {/* BOLD HIGHLIGHTED SUBTITLES (Above Shorts Bottom Safe Margin) */}
+          {/* Crisp Gold Edge Split Accent */}
+          <div
+            style={{
+              position: "absolute",
+              top: 863,
+              left: 0,
+              width: 1080,
+              height: 4,
+              background:
+                "linear-gradient(to right, rgba(255,214,0,0.95) 0%, rgba(255,214,0,0.12) 22%, rgba(255,214,0,0.12) 78%, rgba(255,214,0,0.95) 100%)",
+              zIndex: 20,
+            }}
+          />
+
+          {/* BOLD HIGHLIGHTED SUBTITLES (Placed cleanly over bottom visual below data card) */}
           <SubtitleBar subtitles={props.subtitles || []} xray />
         </AbsoluteFill>
       </Sequence>
@@ -551,7 +537,7 @@ export const ClipEpisode: React.FC<ClipEpisodeProps> = (rawProps) => {
           ) : null}
           <NFOutro
             seriesType="jebakan"
-            seriesBadge={props.topSeriesTag || "NGERTI FINANSIAL • CLIP"}
+            seriesBadge={props.topSeriesTag || "NGERTI SAHAM • CLIP"}
             localFrame={Math.max(0, frame - outroStart)}
             ctaLine1={props.outroCtaLine1 || "Setuju atau punya pendapat beda?"}
             ctaLine2={props.outroCtaLine2 || "KOMEN DI BAWAH ↓"}

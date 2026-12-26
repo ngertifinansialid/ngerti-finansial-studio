@@ -66,7 +66,7 @@ export function loadConfig(overrides = {}) {
       inboxFolderId: (process.env.YT_CLIP_INBOX_FOLDER_ID || "123FB6-kkTAPOreF1_powuLBtrOdOVFR_").trim(),
       processedFolderId: (process.env.YT_CLIP_PROCESSED_FOLDER_ID || "1rWm9vFl3Z3kZ4uX_4sBaJ9ZlYPRgOLPo").trim(),
       sheetTab: (process.env.YT_CLIP_SHEET_TAB || "Clips").trim(),
-      slotsWib: String(process.env.YT_CLIP_SLOTS || "12,19")
+      slotsWib: String(process.env.YT_CLIP_SLOTS || "17")
         .split(",")
         .map((s) => parseInt(s.trim(), 10))
         .filter((h) => Number.isFinite(h) && h >= 0 && h <= 23)

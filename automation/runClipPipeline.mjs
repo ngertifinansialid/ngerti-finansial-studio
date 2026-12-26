@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { bundle } from "@remotion/bundler";
 import { getVideoMetadata, renderMedia, selectComposition } from "@remotion/renderer";
 import { loadConfig } from "./config.mjs";
 import { publishToYouTubeShorts } from "./publishers/youtubeShortsPublisher.mjs";
-import { getOrBuildBundle } from "./services/contentGenerator.mjs";
 import { generateAndRenderCover } from "./services/coverGenerator.mjs";
 import {
   downloadDriveVideoBuffer,
@@ -92,8 +92,7 @@ function toWibParts(date = new Date()) {
 
 function buildWibSlotIso(ymd, hour) {
   const hh = String(hour).padStart(2, "0");
-  const mm = hour === 19 ? "30" : "00";
-  return `${ymd}T${hh}:${mm}:00+07:00`;
+  return `${ymd}T${hh}:00:00+07:00`;
 }
 
 function addDaysToYmd(ymd, deltaDays) {
@@ -105,7 +104,7 @@ function addDaysToYmd(ymd, deltaDays) {
 function findNextOpenClipSlot(slotsWib, occupiedKeys) {
   const todayWib = toWibParts(new Date()).ymd;
   const minEpoch = Date.now() + 35 * 60 * 1000;
-  const sortedSlots = [...(slotsWib?.length ? slotsWib : [12, 19])].sort((a, b) => a - b);
+  const sortedSlots = [...(slotsWib?.length ? slotsWib : [17])].sort((a, b) => a - b);
 
   for (let dayOffset = 0; dayOffset <= 90; dayOffset++) {
     const ymd = addDaysToYmd(todayWib, dayOffset);
@@ -641,8 +640,11 @@ export async function runClipPipeline(cliFlags = parseCliFlags(process.argv)) {
     // 3. Generate optional Outro CTA TTS voice (never fatal if TTS quota depleted)
     const generatedOutroPath = await generateOutroTtsOptional(cfg, analysis.outroVoText, outroWavAbs);
 
-    // 4. Build bundle once & render ClipEpisode MP4 + AutoCover PNG
-    const serveUrl = await getOrBuildBundle();
+    // 4. Build fresh Remotion bundle (after public/auto assets exist) & render ClipEpisode MP4 + AutoCover PNG
+    const serveUrl = await bundle({
+      entryPoint: path.resolve(process.cwd(), "src", "index.ts"),
+      webpackOverride: (c) => c,
+    });
     const totalFrames = clipDurationFrames + OUTRO_FRAMES;
     const insightStartFrame = Math.round(clipDurationFrames * 0.42);
     const insightDurationFrames = Math.max(120, Math.round(clipDurationFrames * 0.36));

@@ -1,4 +1,4 @@
-name: Cloud YT Clipper Auto-Post (12 & 19:30 WIB)
+name: Cloud YT Clipper Auto-Post (17:00 WIB)
 
 on:
   schedule:
@@ -54,7 +54,7 @@ jobs:
           YT_CLIP_INBOX_FOLDER_ID: ${{ secrets.YT_CLIP_INBOX_FOLDER_ID || '123FB6-kkTAPOreF1_powuLBtrOdOVFR_' }}
           YT_CLIP_PROCESSED_FOLDER_ID: ${{ secrets.YT_CLIP_PROCESSED_FOLDER_ID || '1rWm9vFl3Z3kZ4uX_4sBaJ9ZlYPRgOLPo' }}
           YT_CLIP_SHEET_TAB: ${{ vars.YT_CLIP_SHEET_TAB || 'Clips' }}
-          YT_CLIP_SLOTS: ${{ vars.YT_CLIP_SLOTS || '12,19' }}
+          YT_CLIP_SLOTS: ${{ vars.YT_CLIP_SLOTS || '17' }}
 
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}

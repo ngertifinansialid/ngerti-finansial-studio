@@ -445,7 +445,9 @@ export async function runPipeline(options = {}) {
     const errMsg = formatError(err);
     const isTransientPreUpload =
       !driveResult &&
-      /\[?(429|503)\]?|high demand|quota exceeded|rate limit|fetch failed|timed? out/i.test(errMsg);
+      /\[?(429|503)\]?|high demand|quota exceeded|rate limit|fetch failed|timed? out|Blueprint terlalu singkat|tidak mengembalikan JSON/i.test(
+        errMsg
+      );
     log("PIPELINE", `ERROR fatal pada topik ${topicRow.topic_id}: ${errMsg}`);
 
     await updateRowFields(cfg, topicRow.rowNumber, topicRow.headers, {

@@ -381,7 +381,17 @@ Kembalikan HANYA JSON valid dengan struktur:
   "coverHeadlinePill": "string",
   "coverCallout": "string",
   "coverImagePrompt": "string",
-  "scenes": [ ... ]
+  "scenes": [
+    {
+      "kind": "hook_duel | business_step | xray_calc | bep_verdict",
+      "topTag": "string",
+      "headline": "string maks 32 char",
+      "illustration": "nama ilustrasi resmi",
+      "reactionIcon": "nama ikon resmi",
+      "voText": "WAJIB diisi 25-33 kata naskah VO bahasa Indonesia natural dengan angka dieja",
+      "subtitleText": "WAJIB diisi 6-12 kata ringkasan VO dengan {{kuning}}/[[merah]]"
+    }
+  ]
 }`
       : `Kamu adalah scriptwriter & creative director channel edukasi keuangan Indonesia "NGERTI FINANSIAL ID" (tagline: "BIAR NGGAK CUMA DENGAR, TAPI NGERTI.").
 Tugas: Buat paket konten video vertikal 9:16 berdurasi ~50-60 detik + konsep Cover Thumbnail dari topik berikut:
@@ -423,7 +433,7 @@ SOP WAJIB NGERTI FINANSIAL v2.1:
    - title_yt: WAJIB MAKSIMAL 52 karakter TOTAL (termasuk "#Shorts" di akhir!) supaya tidak terpotong "..." di HP. WAJIB pakai angka ringkas ("Rp50 Jt", "15 vs 25 Thn") bukan huruf, dan fokus ke kontras/kerugian mengejutkan di 4 kata pertama (contoh: "KPR 15 vs 25 Thn: Uang Hilang Rp300 Jt?! #Shorts", "Iklan Rp1 Jt vs Influencer: Ini Yang Balik Modal #Shorts").
    - description_yt: Ringkasan angka nyata + keyword pencarian Indonesia (#NgertiFinansial #EdukasiFinansial #TipsKeuangan #Shorts).
    - caption_ig (WAJIB FORMAT 3 BAGIAN RINGKAS MAKS 300 KARAKTER):
-     * Baris 1: Hot take/pertanyaan relasional dengan angka Rp eksplisit (DILARANG kalimat klise "Bingung mau...", "Simak di video ini", "Tonton sampai habis").
+     * Baris 1: Hot take/pertanyaan relasional dengan angka Rp/% eksplisit (WAJIB angka seperti "Rp15 Jt" atau "30%", DILARANG eja huruf seperti "lima belas juta" atau "tiga puluh persen"; DILARANG kalimat klise "Bingung mau...", "Simak di video ini", "Tonton sampai habis").
      * Baris 2: CTA komentar pilihan A vs B atau 1 kata (misal "Lo tim A atau tim B? Ketik jawaban lo di bawah 👇").
      * Baris 3: Tepat 5 hashtag Indonesia konsisten (#NgertiFinansial + 4 hashtag topik).
    - caption_fb & caption_tiktok: Hook angka kontras + CTA 1 kata.
@@ -445,7 +455,17 @@ Kembalikan HANYA JSON valid dengan struktur:
   "coverHeadlinePill": "string",
   "coverCallout": "string",
   "coverImagePrompt": "string",
-  "scenes": [ ... ]
+  "scenes": [
+    {
+      "kind": "hook_duel | source_fact | xray_calc | bar_chart | verdict_stamp",
+      "topTag": "string",
+      "headline": "string maks 34 char",
+      "illustration": "nama ilustrasi resmi",
+      "reactionIcon": "nama ikon resmi",
+      "voText": "WAJIB diisi 24-34 kata naskah VO bahasa Indonesia natural dengan angka dieja",
+      "subtitleText": "WAJIB diisi 6-12 kata ringkasan VO dengan {{kuning}}/[[merah]]"
+    }
+  ]
 }`;
 
 function parseGeminiJson(rawText) {
@@ -504,6 +524,14 @@ function parseGeminiJson(rawText) {
         const parsed = parseGeminiJson(rawJson);
         const minScenes = detectedSeries === "bongkar-bisnis" ? 7 : 5;
         const scenesArr = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
+        for (const sc of scenesArr) {
+          if (sc && !sc.voText) {
+            sc.voText = sc.vo || sc.narration || sc.narasi || sc.voiceOver || sc.voiceover || sc.script || sc.text || "";
+          }
+          if (sc && !sc.subtitleText) {
+            sc.subtitleText = sc.subtitle || sc.headline || "";
+          }
+        }
         const totalVoWords = scenesArr
           .map((sc) => String(sc?.voText || "").trim())
           .join(" ")

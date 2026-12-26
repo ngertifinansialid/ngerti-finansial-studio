@@ -62,7 +62,7 @@ function isFutureIso(isoStr) {
 
 async function processScheduledRelease(cfg, topicRow) {
   log("PIPELINE", `Merilis konten terjadwal ${topicRow.topic_id} (Drive ID=${topicRow.drive_file_id})...`);
-  const needsYt = cfg.youtube.enabled && !String(topicRow.yt_status || "").match(/Published|Scheduled/i);
+  const needsYt = cfg.youtube.enabled && cfg.youtube.queueEnabled && !String(topicRow.yt_status || "").match(/Published|Scheduled/i);
   const needsFb = cfg.meta.facebook.enabled && !String(topicRow.fb_status || "").match(/Published|Scheduled/i);
   const needsIg = cfg.meta.instagram.enabled && !String(topicRow.ig_status || "").match(/Published/i);
   const needsTt = cfg.tiktok.enabled && !String(topicRow.tt_status || "").match(/Published|Inbox_Draft/i);
@@ -304,19 +304,25 @@ export async function runPipeline(options = {}) {
       scheduled_at: scheduledAt || "",
     });
 
-    // YouTube Shorts (supports native publishAt scheduling AND private Draft!)
-    const ytRes = await runIsolatedPublisher("YT", () =>
-      publishToYouTubeShorts({
-        cfg,
-        driveFileId: driveResult.fileId,
-        coverFileId: coverDriveResult.fileId,
-        topicId: topicRow.topic_id,
-        title: blueprint.title_yt,
-        description: blueprint.description_yt,
-        scheduledAt: !draftMode && isFutureSchedule ? scheduledAt : undefined,
-        draft: draftMode,
-      })
-    );
+    // YouTube Shorts (disabled on Queue when ENABLE_QUEUE_YT_POST=false so YouTube runs in dedicated Clipper mode)
+    let ytRes;
+    if (!cfg.youtube.queueEnabled) {
+      ytRes = { ok: true, skipped: true, status: "Skipped (Clipper Mode)", error: null };
+      log("YT", "Mode YT Clipper aktif (ENABLE_QUEUE_YT_POST=false); lewati upload konten grafis Queue ke YouTube.");
+    } else {
+      ytRes = await runIsolatedPublisher("YT", () =>
+        publishToYouTubeShorts({
+          cfg,
+          driveFileId: driveResult.fileId,
+          coverFileId: coverDriveResult.fileId,
+          topicId: topicRow.topic_id,
+          title: blueprint.title_yt,
+          description: blueprint.description_yt,
+          scheduledAt: !draftMode && isFutureSchedule ? scheduledAt : undefined,
+          draft: draftMode,
+        })
+      );
+    }
     await updateRowFields(cfg, topicRow.rowNumber, topicRow.headers, { yt_status: ytRes.status });
 
     // Instagram Reels (API does NOT have a Drafts endpoint -> skip media_publish in draftMode!)

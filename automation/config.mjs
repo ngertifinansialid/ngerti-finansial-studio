@@ -54,11 +54,23 @@ export function loadConfig(overrides = {}) {
 
     youtube: {
       enabled: parseBool(process.env.ENABLE_YT_POST, true),
+      queueEnabled: parseBool(process.env.ENABLE_QUEUE_YT_POST, false),
       clientId: (process.env.YT_CLIENT_ID || "").trim(),
       clientSecret: (process.env.YT_CLIENT_SECRET || "").trim(),
       refreshToken: (process.env.YT_REFRESH_TOKEN || "").trim(),
       privacyStatus: (process.env.YT_PRIVACY_STATUS || "public").trim().toLowerCase(),
       categoryId: (process.env.YT_CATEGORY_ID || "27").trim(),
+    },
+
+    clipper: {
+      inboxFolderId: (process.env.YT_CLIP_INBOX_FOLDER_ID || "123FB6-kkTAPOreF1_powuLBtrOdOVFR_").trim(),
+      processedFolderId: (process.env.YT_CLIP_PROCESSED_FOLDER_ID || "1rWm9vFl3Z3kZ4uX_4sBaJ9ZlYPRgOLPo").trim(),
+      sheetTab: (process.env.YT_CLIP_SHEET_TAB || "Clips").trim(),
+      slotsWib: String(process.env.YT_CLIP_SLOTS || "12,19")
+        .split(",")
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((h) => Number.isFinite(h) && h >= 0 && h <= 23)
+        .sort((a, b) => a - b),
     },
 
     meta: {

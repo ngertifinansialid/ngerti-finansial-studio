@@ -86,6 +86,7 @@ export function buildYouTubeSeoTags({ topicId = "", title = "", description = ""
 }
 
 const SERIES_PLAYLIST_MAP = [
+  { prefix: /^clip[-_\s]/i, title: "NGERTI SAHAM & INVESTASI — Clips", desc: "Klip edukasi saham, IHSG, psikologi trading, dan literasi keuangan dengan analisa Ngerti Finansial ID." },
   { prefix: /^bb[-_\s]/i, title: "BONGKAR BISNIS — Hitungan Real UMKM", desc: "Bongkar modal, omzet, twist sampingan, biaya tersembunyi, dan BEP bisnis nyata Indonesia." },
   { prefix: /^mm[-_\s]/i, title: "MENDING MANA — Duel Keputusan Finansial", desc: "Perbandingan angka nyata A vs B biar nggak salah ambil keputusan keuangan & bisnis." },
   { prefix: /^jb[-_\s]/i, title: "JEBAKAN — Trik Psikologi Harga & Marketing", desc: "Bongkar trik marketing, harga, dan jebakan finansial sehari-hari." },

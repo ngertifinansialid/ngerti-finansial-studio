@@ -1,0 +1,74 @@
+name: Cloud YT Clipper Auto-Post (12 & 19:30 WIB)
+
+on:
+  schedule:
+    # Cek YT_Clips_Inbox di Google Drive setiap 4 jam (01, 05, 09, 13, 17, 21 WIB)
+    - cron: "0 18,22,2,6,10,14 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Test tanpa upload video ke YouTube (true/false)"
+        required: false
+        default: "false"
+      draft:
+        description: "Upload sebagai private draft saja (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  clip-and-schedule-yt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Remotion Chromium headless shell
+        run: npx remotion browser ensure
+
+      - name: Process 1 Clip from Drive Inbox & Schedule YouTube Shorts
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_CONTENT_MODEL: ${{ vars.GEMINI_CONTENT_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'id-id-podcaster-1' }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image' }}
+          REMOTION_CONCURRENCY: ${{ vars.REMOTION_CONCURRENCY || '4' }}
+
+          GOOGLE_AUTH_MODE: ${{ vars.GOOGLE_AUTH_MODE || 'oauth' }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+
+          YT_CLIP_INBOX_FOLDER_ID: ${{ secrets.YT_CLIP_INBOX_FOLDER_ID || '123FB6-kkTAPOreF1_powuLBtrOdOVFR_' }}
+          YT_CLIP_PROCESSED_FOLDER_ID: ${{ secrets.YT_CLIP_PROCESSED_FOLDER_ID || '1rWm9vFl3Z3kZ4uX_4sBaJ9ZlYPRgOLPo' }}
+          YT_CLIP_SHEET_TAB: ${{ vars.YT_CLIP_SHEET_TAB || 'Clips' }}
+          YT_CLIP_SLOTS: ${{ vars.YT_CLIP_SLOTS || '12,19' }}
+
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY_STATUS: ${{ vars.YT_PRIVACY_STATUS || 'public' }}
+          ENABLE_YT_POST: "true"
+
+          TZ: "Asia/Jakarta"
+          CLEANUP_LOCAL_TEMP: "true"
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            npm run clip:dry-run
+          elif [ "${{ github.event.inputs.draft }}" = "true" ]; then
+            node automation/runClipPipeline.mjs --draft --no-auto-slot
+          else
+            npm run clip:produce
+          fi

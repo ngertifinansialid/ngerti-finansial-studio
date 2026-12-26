@@ -22,7 +22,9 @@ export async function publishToYouTubeShorts({ cfg, driveFileId, coverFileId, to
     return { ok: true, skipped: true, status: "Skipped" };
   }
 
-  const seriesTag = /^bb[-_\s]/i.test(String(topicId || ""))
+  const seriesTag = /^clip[-_\s]/i.test(String(topicId || ""))
+    ? "#NgertiSaham"
+    : /^bb[-_\s]/i.test(String(topicId || ""))
     ? "#BongkarBisnis"
     : /^mm[-_\s]/i.test(String(topicId || ""))
     ? "#MendingMana"

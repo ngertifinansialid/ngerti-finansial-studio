@@ -88,6 +88,7 @@ jobs:
           TT_PRIVACY_LEVEL: ${{ vars.TT_PRIVACY_LEVEL || 'SELF_ONLY' }}
 
           ENABLE_YT_POST: ${{ vars.ENABLE_YT_POST || 'true' }}
+          ENABLE_QUEUE_YT_POST: ${{ vars.ENABLE_QUEUE_YT_POST || 'false' }}
           ENABLE_IG_POST: ${{ vars.ENABLE_IG_POST || 'true' }}
           ENABLE_FB_POST: ${{ vars.ENABLE_FB_POST || 'true' }}
           ENABLE_TT_POST: ${{ vars.ENABLE_TT_POST || 'false' }}

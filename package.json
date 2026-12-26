@@ -9,6 +9,8 @@
     "pipeline:produce": "node automation/runPipeline.mjs --produce-only --auto-slot",
     "pipeline:release": "node automation/runPipeline.mjs --release-only",
     "pipeline:dry-run": "node automation/runPipeline.mjs --dry-run",
+    "clip:produce": "node automation/runClipPipeline.mjs --auto-slot",
+    "clip:dry-run": "node automation/runClipPipeline.mjs --dry-run",
     "sheet:init": "node scripts/init-google-sheet.mjs",
     "auth:google": "node scripts/auth-google-oauth.mjs",
     "auth:tiktok": "node scripts/auth-tiktok-oauth.mjs",
